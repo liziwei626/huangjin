@@ -473,4 +473,6 @@ for (const [name, config] of Object.entries(siteSources)) {
   adapters[name] = (options) => jsonld({ ...options, input: options.input || config.homepage }, config);
 }
 
-module.exports = { adapters, siteSources };
+const readDouguoPage = (body, url) => sitePage(body, url, siteSources.douguo);
+
+module.exports = { adapters, siteSources, readDouguoPage };

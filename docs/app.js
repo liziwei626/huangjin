@@ -22,6 +22,7 @@ const S = {
   selectedDate: '',
   tab: 'today',
   filter: {
+    pregnancy: 'all',
     course: 'all',
     stage: 'all',
     effect: 'all',
@@ -224,6 +225,7 @@ function clearSession() {
   S.sheet = null;
   S.recipes = S.recipes.filter((r) => !r.custom);
   S.filter = {
+    pregnancy: 'all',
     course: 'all',
     stage: 'all',
     effect: 'all',
@@ -862,11 +864,14 @@ function clearCollectionFilter() {
   if (S.filter.collection !== 'all') S.filter.collection = 'all';
 }
 
+const PREGNANCY_LABELS = { option: '日常搭配参考', conditional: '满足条件后选择', avoid: '按原配方建议避免', review: '待核对' };
+
 function filteredRecipes() {
   const f = S.filter;
   const q = f.q.trim();
   const collection = activeCollectionMeta();
   let list = S.recipes.filter((r) => {
+    if (f.pregnancy !== 'all' && (r.pregnancy?.status || 'review') !== f.pregnancy) return false;
     if (f.fav && !S.favorites.includes(r.id)) return false;
     if (f.cooked && !S.cooked.includes(r.id)) return false;
     if (f.mine && !r.custom) return false;
@@ -875,6 +880,7 @@ function filteredRecipes() {
     if (f.slot !== 'all' && !recipeMatchesSlot(r, f.slot)) return false;
     if (f.method !== 'all' && r.method !== f.method) return false;
     if (f.quick !== 'all' && Number(r.time) > Number(f.quick)) return false;
+    if (f.kcal !== 'all' && r.kcal == null) return false;
     if (f.kcal === 'low' && Number(r.kcal) > 200) return false;
     if (f.kcal === 'mid' && (Number(r.kcal) <= 200 || Number(r.kcal) > 350)) return false;
     if (f.kcal === 'high' && Number(r.kcal) <= 350) return false;
@@ -910,7 +916,7 @@ function recipeCardHTML(r) {
       <div class="recipe-body">
         <h3>${esc(r.name)}</h3>
         <p>${esc(r.tags.slice(0, 2).join(' · '))}</p>
-        <div class="recipe-meta"><span>${courseLabel(r.course)} · ${r.method || ''}</span><span>${r.kcal} kcal</span></div>
+        <div class="recipe-meta"><span>${courseLabel(r.course)} · ${r.method || ''}</span><span>${r.kcal == null ? '热量待核对' : `${r.kcal} kcal`}</span></div>
       </div>
     </article>`;
 }
@@ -1008,7 +1014,7 @@ function recipesHTML() {
     <header class="page-head recipes-head">
       <div>
         <h1>食谱库</h1>
-        <p>${S.recipes.length} 道月子餐 · 阶段、餐次、功效自由筛选</p>
+        <p>${S.recipes.length} 道菜谱 · 普通菜单和孕妇专栏</p>
       </div>
       <button class="add-recipe-btn" type="button" data-action="open-recipe-form">＋ 自定义</button>
     </header>
@@ -1016,6 +1022,13 @@ function recipesHTML() {
       ${icon('search', 18)}
       <input id="recipe-search" placeholder="搜索菜名、食材或做法，如「鲫鱼」" value="${esc(f.q)}" autocomplete="off" />
     </div>
+    <section class="form-block" aria-label="孕妇专栏">
+      <h2>孕妇专栏</h2>
+      <div class="chip-row" aria-label="孕期提示筛选">
+        ${Object.entries({ all: '普通菜单', ...PREGNANCY_LABELS }).map(([key, label]) => `<button class="chip ${f.pregnancy === key ? 'active' : ''}" type="button" data-action="filter-pregnancy" data-value="${key}" aria-pressed="${f.pregnancy === key}">${label}</button>`).join('')}
+      </div>
+      ${f.pregnancy !== 'all' ? '<p class="small muted">提示基于已记录的食材与做法。配方、熟度和个人饮食要求仍需核对。</p>' : ''}
+    </section>
     ${collectionsHTML()}
     ${activeCollectionBannerHTML()}
     <div class="filter-bar">
@@ -1779,7 +1792,7 @@ function renderSheet() {
 }
 
 function applyTargets(r) {
-  if (!S.plan?.dayList?.length) return [];
+  if (r.catalogOnly || !S.plan?.dayList?.length) return [];
   const date = S.plan.dayList.some((d) => d.date === S.selectedDate) ? S.selectedDate : S.plan.startDate;
   const enabled = S.profile?.slots || [];
   return S.meta.slots
@@ -1794,6 +1807,7 @@ function recipeHash(str) {
 }
 
 function recommendPairings(r) {
+  if (r.catalogOnly || S.filter.pregnancy !== 'all') return [];
   const stage =
     S.planDay?.stage?.stage ||
     S.stage?.stage ||
@@ -1833,7 +1847,7 @@ function recipeSheetHTML(r) {
     <img class="detail-cover" src="${r.image}" alt="${esc(r.name)}" />
     <div class="sheet-head" style="padding-bottom:0">
       <div>
-        <div class="small muted">${courseLabel(r.course)} · ${esc(r.method || '')} · 约 ${r.time} 分钟</div>
+        <div class="small muted">${courseLabel(r.course)} · ${esc(r.method || '')} · ${r.time == null ? '用时未记录' : `约 ${r.time} 分钟`}</div>
       </div>
       <button class="sheet-close" type="button" data-action="close-sheet" aria-label="关闭">${icon('close', 17)}</button>
     </div>
@@ -1852,10 +1866,14 @@ function recipeSheetHTML(r) {
         ${r.vegetarian ? '<span class="tag veg">素食</span>' : ''}
         ${r.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
       </div>
+      ${r.pregnancy ? `<section class="detail-section">
+        <h3>孕期提示 · ${esc(PREGNANCY_LABELS[r.pregnancy.status])}</h3>
+        <ul class="caution-list">${r.pregnancy.reasons.map((reason) => `<li>${esc(reason)}</li>`).join('')}</ul>
+      </section>` : ''}
       <button class="cook-toggle ${cooked ? 'on' : ''}" type="button" data-action="toggle-cooked" data-id="${r.id}">
         ${icon('check', 14)} ${cooked ? '已经做过，点击取消标记' : '标记为做过这道菜'}
       </button>
-      <div class="nutri-grid">
+      ${r.catalogOnly ? '<p class="small muted">营养与份量以来源说明为准。</p>' : `<div class="nutri-grid">
         <div><strong>${r.kcal}</strong><span>kcal</span></div>
         <div><strong>${r.protein}g</strong><span>蛋白质</span></div>
         <div><strong>${r.carbs}g</strong><span>碳水</span></div>
@@ -1866,7 +1884,7 @@ function recipeSheetHTML(r) {
         <div><strong>${n.iron} mg</strong><span>铁 · ${pct(n.iron, 24)}%</span></div>
         <div><strong>${n.fiber} g</strong><span>纤维 · ${pct(n.fiber, 25)}%</span></div>
       </div>
-      <p class="detail-meta" style="margin:0 0 14px">烹饪方式：${esc(r.method || '—')} · 难度：${esc(r.difficulty || '—')} · 营养为每份估算值</p>
+      <p class="detail-meta" style="margin:0 0 14px">烹饪方式：${esc(r.method || '—')} · 难度：${esc(r.difficulty || '—')} · 营养为每份估算值</p>`}
       ${targets.length ? `
         <section class="apply-block">
           <h3>加入餐单</h3>
@@ -1878,8 +1896,10 @@ function recipeSheetHTML(r) {
       <section class="detail-section">
         <h3>食材份量</h3>
         <ul class="ing-list">
-          ${r.ingredients.map(([name, amount, unit]) => `<li><span>${esc(name)}</span><span>${amount} ${esc(unit)}</span></li>`).join('')}
+          ${r.ingredients.map(([name, amount, unit]) => `<li><span>${esc(name)}</span><span>${amount == null ? '' : esc(`${amount} ${unit}`)}</span></li>`).join('')}
         </ul>
+        ${r.amountText ? `<p class="small muted" style="white-space:pre-line">${esc(r.amountText)}</p>` : ''}
+        ${r.source ? `<p class="small muted">来源：<a href="${esc(r.source.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source.name)}</a> · ${esc(r.source.license)}</p>` : ''}
       </section>
       <section class="detail-section">
         <h3>做法步骤</h3>
@@ -2855,6 +2875,10 @@ async function onClick(e) {
     case 'sheet-fav':
       doFavorite(el.dataset.id);
       break;
+    case 'filter-pregnancy':
+      S.filter.pregnancy = el.dataset.value;
+      renderMain({ keepScroll: true });
+      break;
     case 'filter-course':
       S.filter.course = el.dataset.value;
       clearCollectionFilter();
@@ -3309,6 +3333,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   boot();
   if ('serviceWorker' in navigator && !window.NUANYUE_STATIC) {
-    navigator.serviceWorker.register('/sw.js?v=4.10').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=4.11').catch(() => {});
   }
 });

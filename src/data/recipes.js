@@ -1,6 +1,7 @@
 'use strict';
 
 const DISH_IMAGES = require('./dish-images-index.json');
+const HOWTOCOOK = require('./howtocook-recipes.json');
 
 /**
  * 月子餐食谱库。
@@ -1557,7 +1558,43 @@ function imageForRecipe(r) {
   return '/images/main.jpg';
 }
 
-const { decorateRecipe } = require('./recipe-utils');
+const { decorateRecipe, inferCategory, methodFor } = require('./recipe-utils');
+
+function howToCookRecipe(entry) {
+  const { id, name, course, category, path, ingredients, amountText, steps, tips, kcal, difficulty, photoUrl } = entry;
+  const repository = 'https://github.com/Anduin2017/HowToCook';
+  const revision = HOWTOCOOK.revision;
+  const upstream = `${repository}/blob/${revision}`;
+  const source = {
+    name: 'HowToCook',
+    author: 'Anduin2017 与 HowToCook 贡献者',
+    url: `${upstream}/${path.split('/').map(encodeURIComponent).join('/')}`,
+    license: 'Unlicense',
+    licenseUrl: `${upstream}/LICENSE`,
+    revision,
+    ...(photoUrl ? { photoUrl } : {})
+  };
+  return {
+    id, name, course, category, source, amountText, steps, tips, kcal, difficulty,
+    catalogOnly: true,
+    postpartumReviewed: false,
+    tags: [category],
+    slots: [],
+    stages: [],
+    ingredients: ingredients.map((name) => [name, null, '', inferCategory(name)]),
+    image: imageForRecipe(entry),
+    method: methodFor(name, course),
+    searchText: [name, category, source.name, ...ingredients, amountText].join(' '),
+    protein: null,
+    carbs: null,
+    fat: null,
+    nutrients: null,
+    time: null,
+    cautions: [],
+    substitutes: [],
+    vegetarian: null
+  };
+}
 
 const RECIPES = RAW.map((r) =>
   decorateRecipe({
@@ -1566,6 +1603,8 @@ const RECIPES = RAW.map((r) =>
     proteinType: r.proteinType || 'none'
   })
 );
+
+for (const entry of HOWTOCOOK.recipes) RECIPES.push(howToCookRecipe(entry));
 
 const RECIPE_MAP = new Map(RECIPES.map((r) => [r.id, r]));
 

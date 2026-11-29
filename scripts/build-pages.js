@@ -34,7 +34,8 @@ function buildStaticData() {
     'data/recipe-utils': moduleSource('src/data/recipe-utils.js'),
     'data/recipes': moduleSource('src/data/recipes.js', [
       ["require('./recipe-utils')", "require('data/recipe-utils')"],
-      ["require('./dish-images-index.json')", "require('dish-images-index.json')"]
+      ["require('./dish-images-index.json')", "require('dish-images-index.json')"],
+      ["require('./howtocook-recipes.json')", "require('howtocook-recipes.json')"]
     ]),
     'data/articles': moduleSource('src/data/articles.js'),
     planner: moduleSource('src/planner.js', [
@@ -42,18 +43,16 @@ function buildStaticData() {
       ["require('./data/meta')", "require('data/meta')"]
     ])
   };
-  const dishIndex = read('src/data/dish-images-index.json');
-
-  const factories = Object.entries(sources)
-    .map(([id, code]) => `${JSON.stringify(id)}: function(module, exports, require) {\n${code}\n}`)
-    .join(',\n');
-  const jsonFactory = `${JSON.stringify('dish-images-index.json')}: function(module) { module.exports = ${dishIndex}; }`;
+  const jsonFiles = ['dish-images-index.json', 'howtocook-recipes.json'];
+  const factories = [
+    ...Object.entries(sources).map(([id, code]) => `${JSON.stringify(id)}: function(module, exports, require) {\n${code}\n}`),
+    ...jsonFiles.map((file) => `${JSON.stringify(file)}: function(module) { module.exports = ${read(`src/data/${file}`)}; }`)
+  ].join(',\n');
 
   return `/* 自动生成：node scripts/build-pages.js */
 (function () {
   const factories = {
-${factories},
-${jsonFactory}
+${factories}
   };
   const cache = {};
   function require(id) {
@@ -97,7 +96,7 @@ function rewriteHtml(file, scriptPlaceholder, replacements) {
   let html = read(file);
   html = html.replace(
     scriptPlaceholder,
-    `<script>window.NUANYUE_STATIC = true;</script>\n  <script src="static-data.js?v=4.9" defer></script>\n  <script src="static-api.js?v=4.10" defer></script>\n  ${scriptPlaceholder}`
+    `<script>window.NUANYUE_STATIC = true;</script>\n  <script src="static-data.js?v=4.11" defer></script>\n  <script src="static-api.js?v=4.11" defer></script>\n  ${scriptPlaceholder}`
   );
   html = html.replace(/="\/([^"]*)"/g, '="$1"');
   for (const [from, to] of replacements) html = html.split(from).join(to);
@@ -131,7 +130,7 @@ function build() {
     fs.writeFileSync(target, stripImagesPaths(fs.readFileSync(target, 'utf8')));
   }
 
-  rewriteHtml('public/index.html', '<script src="/app.js?v=4.10" defer></script>', []);
+  rewriteHtml('public/index.html', '<script src="/app.js?v=4.11" defer></script>', []);
   rewriteHtml('public/admin.html', '<script src="/admin.js?v=4.9" defer></script>', []);
   rewriteManifest();
 

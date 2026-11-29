@@ -302,4 +302,4 @@ function createRequester({ pageHosts, imageHosts, delayMs = 500, timeoutMs = 100
   };
 }
 
-module.exports = { createRequester };
+module.exports = { createRequester, parseRobots, robotsAllows, USER_AGENT };

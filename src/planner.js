@@ -80,7 +80,7 @@ function enabledSlots(profile) {
 function recipePool(course, slot, stage, terms) {
   // 忌口优先：任何情况下都不会放宽忌口条件；下架菜品不参与新搭配。
   const allowed = RECIPES.filter(
-    (r) => r.available !== false && r.course === course && !isExcluded(r, terms)
+    (r) => !r.catalogOnly && r.available !== false && r.course === course && !isExcluded(r, terms)
   );
   if (!allowed.length) return [];
   const tiers = [
@@ -207,6 +207,26 @@ function resolveMeal(slot, meal) {
   };
 }
 
+function pregnancyGuidance(recipe) {
+  const foods = [recipe.name, ...(recipe.ingredients || []).map(([name]) => name)].join(' ');
+  const instructions = [recipe.name, ...(recipe.steps || [])].join(' ');
+  const reasons = [];
+  if (/料酒|黄酒|米酒|白酒|啤酒|红酒|葡萄酒|清酒|醪糟|酒酿|干白|干红|绍兴酒|朗姆酒|白兰地|威士忌/.test(foods)) reasons.push('含酒精原料，孕期建议改用无酒精配方。');
+  if (/鲨鱼|剑鱼|旗鱼|大眼金枪鱼|马林鱼|大西洋马鲛/.test(foods)) reasons.push('涉及高汞鱼类，孕期建议避开。');
+  if (/刺身|生鱼片|生腌|生食生蚝|溏心蛋|未巴氏杀菌|未经巴氏杀菌/.test(`${foods} ${recipe.name}`)) reasons.push('涉及生食、半熟或未巴氏杀菌食材，按原做法应避免。');
+  if (/猪肝|鸡肝|鸭肝|鹅肝|牛肝(?!菌)|羊肝|肝酱/.test(foods)) reasons.push('动物肝脏含较多预成型维生素 A，孕期建议避开这类菜品。');
+  if (reasons.length) return { status: 'avoid', reasons };
+  if (!recipe.custom && !recipe.admin && !recipe.catalogOnly &&
+      ((recipe.id === 's10' && foods === '软米饭 大米') || (recipe.id === 'v07' && foods === '蒸南瓜 南瓜'))) {
+    return { status: 'option', reasons: ['按配方充分煮熟或蒸熟，可作为孕期日常搭配参考。'] };
+  }
+  if (recipe.custom || recipe.admin) return { status: 'review', reasons: ['请核对完整食材与做法后再选择。'] };
+  if (/鸡蛋|鸭蛋|蛋黄|蛋清|鹌鹑蛋|牛肉|羊肉|猪肉|鸡肉|鸡腿|虾|蟹|鱼|贝|生蚝|牛奶|奶酪|芝士/.test(foods) || /半熟|五分熟|七分熟/.test(instructions)) {
+    return { status: 'conditional', reasons: ['肉、鱼虾和蛋需彻底熟透，乳制品应选巴氏杀菌产品，鱼类需核对品种。'] };
+  }
+  return { status: 'review', reasons: ['尚未核对完整配方、熟度和个人饮食要求。'] };
+}
+
 function publicRecipe(r) {
   return {
     id: r.id,
@@ -232,7 +252,11 @@ function publicRecipe(r) {
     vegetarian: Boolean(r.vegetarian),
     price: Number(r.price) || 0,
     available: r.available !== false,
-    custom: Boolean(r.custom)
+    custom: Boolean(r.custom),
+    catalogOnly: Boolean(r.catalogOnly),
+    pregnancy: pregnancyGuidance(r),
+    source: r.source,
+    amountText: r.amountText
   };
 }
 
@@ -366,6 +390,7 @@ function applyRecipe(plan, profile, date, slot, course, recipeId, eaten, skipped
   if (!slotDef || !slotDef.courses.includes(course)) return { error: '餐次或品类不正确' };
   const recipe = RECIPE_MAP.get(recipeId);
   if (!recipe || recipe.course !== course) return { error: '食谱与餐次品类不匹配' };
+  if (recipe.catalogOnly) return { error: '这道菜仅在普通菜单展示，暂未纳入产后餐单' };
   const { terms } = buildExclusions(profile);
   if (isExcluded(recipe, terms)) return { error: '这道菜含有你设置的忌口食材，已为你拦截' };
 
