@@ -1,0 +1,67 @@
+import argparse
+import logging
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+from chart import render_chart
+from fetch import MARKET_CONTRACTS, RETAIL_BRANDS, fetch_quotes
+from notify import notify
+from store import DATA_DIR, read_history, save_quotes
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="采集金银价格，生成日报")
+    parser.add_argument("--dry-run", action="store_true", help="保存数据并生成图表，在终端显示日报")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    load_dotenv(DATA_DIR.parent / ".env")
+    today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+    yesterday = today - timedelta(days=1)
+    quotes, failures = fetch_quotes(today)
+    charts = []
+    history = []
+    try:
+        save_quotes(quotes)
+        history = read_history(today)
+        for metal in ("黄金", "白银"):
+            charts.append(render_chart(history, today, metal))
+    except Exception as exc:
+        logging.exception("保存数据或生成图表失败")
+        failures.append(f"保存数据或生成图表失败（{type(exc).__name__}）")
+
+    previous = {(q.brand, q.metal): q.price for q in history if q.day == yesterday}
+    current = {(q.brand, q.metal): q for q in quotes}
+    lines = [f"{today} 金银价格日报（北京时间）", "", "品牌 | 黄金零售价（元/克） | 较前一日"]
+    for brand in RETAIL_BRANDS:
+        key = (brand, "黄金")
+        quote = current.get(key)
+        if quote is None:
+            lines.append(f"{brand} | 数据获取失败 |")
+            continue
+        prior = previous.get(key)
+        change = f"{(quote.price / prior - 1):+.2%}" if prior is not None else ""
+        lines.append(f"{brand} | {quote.price:.2f} | {change}")
+
+    lines += ["", "大盘参考（最近交易日收盘价）"]
+    for brand, (_, metal, _) in MARKET_CONTRACTS.items():
+        quote = current.get((brand, metal))
+        lines.append(f"{brand}：{quote.price:.2f} 元/克（交易日 {quote.day}）"
+                     if quote else f"{brand}：数据获取失败")
+    lines += ["", "当日未获取到品牌白银零售价", "白银图展示上金所 Ag(T+D) 历史收盘价。"]
+    if failures:
+        lines += ["", "本次运行错误", *failures]
+    lines += ["", "价格仅供参考，不构成投资建议。"]
+
+    body = "\n".join(lines)
+    subject = f"{'[部分或全部失败] ' if failures else ''}{today} 金银价格日报"
+    if args.dry_run:
+        print(body)
+        return int(bool(failures))
+    sent = notify(subject, body, charts)
+    return int(bool(failures) or not sent)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
