@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -39,16 +40,28 @@ class Quote:
 
 def session_for_sources() -> requests.Session:
     session = requests.Session()
-    retry = Retry(total=2, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504),
+    # 上金所服务端会间歇性掐断 TLS 握手，需要多次重试加退避。
+    retry = Retry(total=5, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
                   respect_retry_after_header=False)
     session.mount("https://", HTTPAdapter(max_retries=retry))
     session.headers["User-Agent"] = "GoldSilverMonitor/1.0 (daily public price check)"
     return session
 
 
-def read_table(session, url, required, params=None):
-    response = session.get(url, params=params, timeout=(8, 15))
-    response.raise_for_status()
+def read_table(session, url, required, params=None, attempts=1):
+    last_error = None
+    for round_no in range(1, attempts + 1):
+        try:
+            response = session.get(url, params=params, timeout=(8, 15))
+            response.raise_for_status()
+            break
+        except requests.RequestException as exc:
+            last_error = exc
+            if round_no < attempts:
+                logging.info("%s 第 %d 轮请求失败，%d 秒后重试", url, round_no, 2 * round_no)
+                time.sleep(2 * round_no)
+    else:
+        raise last_error
     soup = BeautifulSoup(response.content, "html.parser", from_encoding="utf-8")
     rows = []
     found = False
@@ -129,7 +142,8 @@ def fetch_quotes(today: date) -> tuple[list[Quote], list[str]]:
 
         try:
             rows, url = read_table(session, MARKET_URL, MARKET_COLUMNS,
-                                   {"start_date": start.isoformat(), "end_date": end.isoformat()})
+                                   {"start_date": start.isoformat(), "end_date": end.isoformat()},
+                                   attempts=3)
         except (requests.RequestException, ValueError) as exc:
             for brand in MARKET_CONTRACTS:
                 failed(brand, exc)
