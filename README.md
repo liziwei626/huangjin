@@ -1,6 +1,6 @@
 # gold-silver-monitor
 
-每日采集内地五家金店的黄金零售价和上海黄金交易所金银收盘价，存入 SQLite，生成近 90 天走势图，通过 SMTP 邮件或 Webhook 推送。GitHub Actions 每天北京时间 09:30 左右触发（UTC `30 1 * * *`），也可手动触发。GitHub 排队可能导致延迟。
+每日采集内地五家金店的黄金零售价和上海黄金交易所金银收盘价，存入 SQLite，生成近 90 天走势图并发布至 GitHub Pages，也可选用 SMTP 邮件或 Webhook 推送。GitHub Actions 每天北京时间 09:30 左右触发（UTC `30 1 * * *`），也可手动触发。GitHub 排队可能导致延迟。
 
 ## 数据源与口径
 
@@ -34,9 +34,19 @@ python src/main.py --dry-run
 
 验证推送时，复制 `.env.example` 为 `.env`，按下表填写，然后执行 `python src/main.py`。本地终端已有的环境变量优先于 `.env`。
 
-## GitHub Actions 与 Secrets
+## GitHub Pages
 
-将项目提交到 GitHub 仓库默认分支，在 **Settings → Secrets and variables → Actions** 添加所选渠道对应的 Repository Secrets。之后在 **Actions → Daily gold and silver prices → Run workflow** 手动验证。至少配置一个推送渠道。
+1. 将项目合并到 GitHub 仓库默认分支。
+2. 在仓库 **Settings → Pages → Build and deployment** 中，将 **Source** 设为 **GitHub Actions**。
+3. 在 **Actions → Daily gold and silver prices → Run workflow** 选择默认分支并运行。发布成功后，可在本次运行的 `github-pages` 环境或 **Settings → Pages** 打开网址。每天北京时间约 09:30 自动更新。
+
+网页展示当天品牌报价、涨跌幅、上金所交易日和两张历史走势图。采集缺项时，网页标记失败项，采集任务仍返回非零退出码。发布包只包含网页和 PNG。使用网页版无需配置 `.env` 或 Secrets。
+
+本地生成网页可运行 `python src/main.py --dry-run --site _site`，然后打开 `_site/index.html`。
+
+## 可选邮件与 Webhook
+
+如需同时启用推送，在 **Settings → Secrets and variables → Actions** 添加相应的 Repository Secrets。
 
 | 名称 | 用途 |
 | --- | --- |
@@ -51,6 +61,6 @@ python src/main.py --dry-run
 
 邮件以 PNG 附件发送走势图。通用 Webhook 发送 JSON，包含 `title`、`text` 和 `charts`。每张图包含 `filename`、`content_type`、`base64`。接入企业微信或 Telegram 时，在 `src/notify.py` 中替换 `send_webhook()` 的请求体和响应判定，或用现有转发服务转换格式。两个渠道同时配置时会分别尝试，任一配置渠道失败会使运行失败。
 
-工作流把 SQLite 快照保存在独立的 `price-history` 分支，下一次运行先恢复历史。仓库规则需允许该工作流的 `GITHUB_TOKEN` 写入该分支。公开仓库中的该分支同样公开，只写报价数据库。即使采集部分失败，已获取的报价仍会保存，程序尝试发送含失败项的日报再返回非零退出码。建议启用 GitHub Actions 的失败通知，以覆盖安装、历史恢复或通知服务自身故障。
+工作流把 SQLite 快照保存在独立的 `price-history` 分支，下一次运行先恢复历史。仓库规则需允许该工作流的 `GITHUB_TOKEN` 写入该分支。公开仓库中的该分支同样公开，只写报价数据库。即使采集部分失败，已获取的报价仍会保存，页面会标记缺项。配置了推送渠道时，程序还会尝试发送含失败项的日报。建议启用 GitHub Actions 的失败通知，以覆盖安装、历史恢复或通知服务自身故障。
 
 **价格仅供参考，不构成投资建议。**

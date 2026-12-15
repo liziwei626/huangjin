@@ -1,6 +1,8 @@
 import argparse
 import logging
+import os
 from datetime import datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -8,12 +10,14 @@ from dotenv import load_dotenv
 from chart import render_chart
 from fetch import MARKET_CONTRACTS, RETAIL_BRANDS, fetch_quotes
 from notify import notify
+from site_report import write_site
 from store import DATA_DIR, read_history, save_quotes
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="采集金银价格，生成日报")
     parser.add_argument("--dry-run", action="store_true", help="保存数据并生成图表，在终端显示日报")
+    parser.add_argument("--site", type=Path, metavar="DIR", help="生成 GitHub Pages 静态网站")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     load_dotenv(DATA_DIR.parent / ".env")
@@ -56,7 +60,10 @@ def main() -> int:
 
     body = "\n".join(lines)
     subject = f"{'[部分或全部失败] ' if failures else ''}{today} 金银价格日报"
-    if args.dry_run:
+    if args.site:
+        write_site(args.site, today, quotes, history, charts, bool(failures))
+    has_channel = any(os.getenv(key, "").strip() for key in ("SMTP_HOST", "WEBHOOK_URL"))
+    if args.dry_run or (args.site and not has_channel):
         print(body)
         return int(bool(failures))
     sent = notify(subject, body, charts)

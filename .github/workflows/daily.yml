@@ -16,6 +16,8 @@ jobs:
   daily:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      pages_ready: ${{ steps.pages_artifact.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -55,7 +57,14 @@ jobs:
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
           SMTP_TO: ${{ secrets.SMTP_TO }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-        run: python src/main.py
+        run: python src/main.py --site _site
+
+      - name: Upload GitHub Pages artifact
+        id: pages_artifact
+        if: ${{ !cancelled() && hashFiles('_site/index.html') != '' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
 
       - name: Persist price history
         if: ${{ !cancelled() && steps.restore.outcome == 'success' && steps.report.outcome != 'skipped' }}
@@ -70,3 +79,18 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m 'Update daily price history'
           git -C "$history_dir" push origin HEAD:refs/heads/price-history
+
+  pages:
+    needs: daily
+    if: ${{ !cancelled() && needs.daily.outputs.pages_ready == 'true' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
