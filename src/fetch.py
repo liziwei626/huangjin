@@ -27,6 +27,8 @@ MARKET_CONTRACTS = {
 MARKET_LOOKBACK = 10
 RETAIL_COLUMNS = {"品牌", "黄金价格", "单位", "报价时间"}
 MARKET_COLUMNS = {"日期", "合约", "收盘价"}
+# 聚合站每日更新，跨零点或延迟数小时属正常；超过该天数视为数据陈旧。
+RETAIL_MAX_AGE_DAYS = 3
 
 
 @dataclass(frozen=True)
@@ -98,8 +100,10 @@ def retail_quote(brand, source_label, rows, url, today):
     if row["单位"] != "元/克":
         raise ValueError(f"不支持的单位：{row['单位']!r}")
     day = date.fromisoformat(row["报价时间"])
-    if day != today:
-        raise ValueError(f"页面报价日期为 {day}，预期 {today}")
+    age = (today - day).days
+    if not 0 <= age <= RETAIL_MAX_AGE_DAYS:
+        raise ValueError(f"页面报价日期为 {day}，已超出 {RETAIL_MAX_AGE_DAYS} 天"
+                         if age > 0 else f"页面报价日期为 {day}，晚于运行日期 {today}")
     return Quote(day, brand, "黄金", positive_price(row["黄金价格"]), url)
 
 

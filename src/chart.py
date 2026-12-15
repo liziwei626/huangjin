@@ -13,6 +13,39 @@ from fetch import MARKET_CONTRACTS, RETAIL_BRANDS, Quote
 from store import DATA_DIR
 
 CHINESE_FONTS = ("Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC", "SimHei")
+# NotoSansCJK-Regular.ttc 常被 matplotlib 注册为非 SC 的名字（如 Noto Sans CJK JP），
+# 这些字体同样覆盖简体中文字形，可作为回退。
+CJK_FAMILY_HINTS = ("Noto Sans CJK", "Noto Serif CJK", "Source Han Sans", "Source Han Serif", "WenQuanYi")
+CJK_FONT_FILES = (
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
+)
+
+
+def pick_chinese_font() -> str | None:
+    families = {item.name for item in font_manager.fontManager.ttflist}
+
+    def exact():
+        return next((name for name in CHINESE_FONTS if name in families), None)
+
+    def hinted():
+        for suffix in ("SC", "TC", "HK", "JP", "KR"):
+            for hint in CJK_FAMILY_HINTS:
+                for name in sorted(families):
+                    if name.startswith(hint) and name.endswith(suffix):
+                        return name
+        return next((name for hint in CJK_FAMILY_HINTS for name in sorted(families)
+                     if name.startswith(hint)), None)
+
+    found = exact() or hinted()
+    if found:
+        return found
+    for path in CJK_FONT_FILES:
+        if Path(path).exists():
+            font_manager.fontManager.addfont(path)
+    families = {item.name for item in font_manager.fontManager.ttflist}
+    return exact() or hinted()
 ENGLISH = {
     "周大福": "Chow Tai Fook",
     "老凤祥": "Lao Feng Xiang",
@@ -25,8 +58,7 @@ ENGLISH = {
 
 
 def render_chart(history: list[Quote], today: date, metal: str) -> Path:
-    font = next((name for name in CHINESE_FONTS
-                 if any(item.name == name for item in font_manager.fontManager.ttflist)), None)
+    font = pick_chinese_font()
     is_gold = metal == "黄金"
     output = DATA_DIR / ("chart_gold.png" if is_gold else "chart_silver.png")
     benchmarks = [name for name, (_, kind, _) in MARKET_CONTRACTS.items() if kind == metal]

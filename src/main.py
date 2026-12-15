@@ -1,7 +1,7 @@
 import argparse
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,7 +22,6 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     load_dotenv(DATA_DIR.parent / ".env")
     today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
-    yesterday = today - timedelta(days=1)
     quotes, failures = fetch_quotes(today)
     charts = []
     history = []
@@ -35,18 +34,22 @@ def main() -> int:
         logging.exception("保存数据或生成图表失败")
         failures.append(f"保存数据或生成图表失败（{type(exc).__name__}）")
 
-    previous = {(q.brand, q.metal): q.price for q in history if q.day == yesterday}
     current = {(q.brand, q.metal): q for q in quotes}
-    lines = [f"{today} 金银价格日报（北京时间）", "", "品牌 | 黄金零售价（元/克） | 较前一日"]
+    brand_history: dict[str, dict] = {}
+    for quote in history:
+        if quote.metal == "黄金" and quote.brand in RETAIL_BRANDS:
+            brand_history.setdefault(quote.brand, {})[quote.day] = quote.price
+    lines = [f"{today} 金银价格日报（北京时间）", "", "品牌 | 黄金零售价（元/克） | 较上一层报价 | 报价日期"]
     for brand in RETAIL_BRANDS:
         key = (brand, "黄金")
         quote = current.get(key)
         if quote is None:
-            lines.append(f"{brand} | 数据获取失败 |")
+            lines.append(f"{brand} | 数据获取失败 | |")
             continue
-        prior = previous.get(key)
+        earlier = [day for day in brand_history.get(brand, {}) if day < quote.day]
+        prior = brand_history[brand][max(earlier)] if earlier else None
         change = f"{(quote.price / prior - 1):+.2%}" if prior is not None else ""
-        lines.append(f"{brand} | {quote.price:.2f} | {change}")
+        lines.append(f"{brand} | {quote.price:.2f} | {change} | {quote.day}")
 
     lines += ["", "大盘参考（最近交易日收盘价）"]
     for brand, (_, metal, _) in MARKET_CONTRACTS.items():
