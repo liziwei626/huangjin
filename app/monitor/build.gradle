@@ -10,8 +10,17 @@ android {
         applicationId 'com.liziwei.goldmonitor'
         minSdk 21
         targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file('signing/release.keystore')
+            storePassword 'goldsilver2026'
+            keyAlias 'goldmonitor'
+            keyPassword 'goldsilver2026'
+        }
     }
 
     buildFeatures {
@@ -21,6 +30,16 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
     }
 }
 
