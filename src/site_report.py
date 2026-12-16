@@ -50,7 +50,7 @@ def chart_payload(today: date, history: list[Quote]) -> dict:
     }
 
 
-def prices_payload(generated_at: str, quotes: list[Quote], history: list[Quote],
+def prices_payload(today: date, generated_at: str, quotes: list[Quote], history: list[Quote],
                    partial: bool) -> dict:
     """App 与小组件使用的数据接口：仅包含结构化报价，无 HTML。"""
     current = {(q.brand, q.metal): q for q in quotes}
@@ -78,7 +78,9 @@ def prices_payload(generated_at: str, quotes: list[Quote], history: list[Quote],
                        "price": float(quote.price) if quote else None,
                        "date": quote.day.isoformat() if quote else None})
 
-    return {"generated_at": generated_at, "partial": partial, "gold": gold, "market": market}
+    trend = chart_payload(today, history)
+    return {"generated_at": generated_at, "partial": partial, "gold": gold,
+            "market": market, "trend": trend}
 
 
 def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quote],
@@ -115,7 +117,8 @@ def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quo
         copyfile(REPO_ASSETS / name, assets_dir / name)
     payload = json.dumps(chart_payload(today, history), ensure_ascii=False).replace("</", "<\\/")
     (output / "prices.json").write_text(
-        json.dumps(prices_payload(datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds"),
+        json.dumps(prices_payload(today,
+                                  datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds"),
                                   quotes, history, partial), ensure_ascii=False), encoding="utf-8")
 
     status = '<p class="warning">本次更新有缺项，请查看报价表。走势图可能包含此前的历史报价。</p>' if partial else ''

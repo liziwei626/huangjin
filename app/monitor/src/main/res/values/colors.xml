@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#755019</color>
+    <color name="primary">#755019</color>
+    <color name="on_primary">#FFFDF4</color>
+    <color name="background">#F6F3EB</color>
+    <color name="surface">#FFFDF4</color>
+    <color name="ink">#25261F</color>
+    <color name="muted">#5D6255</color>
+    <color name="rule">#DED9CB</color>
+    <color name="up">#D93025</color>
+    <color name="down">#1E8E3E</color>
+    <color name="silver_line">#5D7A8C</color>
 </resources>

@@ -65,8 +65,8 @@ python src/main.py --dry-run
 
 - **获取 APK**：在 **Actions → Build Android app** 的最新运行中下载 `gold-silver-monitor-apk` artifact（debug 签名）。安装时允许「未知来源」。
 - **兼容范围**：Android 5.0+ 的全部机型；华为 EMUI 与过渡期鸿蒙（HarmonyOS 4.x 及以下，兼容安装 APK）均可直接使用。仅 **HarmonyOS NEXT（纯血鸿蒙）不支持 APK**，如需支持须另做鸿蒙原生应用。
+- **原生界面**：非 WebView。Material 3 风格：上金所参考卡、五品牌当日报价卡（红涨绿跌）、近 30 天自绘走势图（点选品牌切换，叠加 Au99.99 虚线参照，支持触点查看具体日期价格）、白银大盘走势卡；下拉刷新，数据来自 GitHub Pages 的 `prices.json`。
 - **小组件**：长按桌面空白处 → 添加小组件 → 「金银价格」。展示五家品牌当日价与上金所参考价；点击组件立即刷新，系统默认每 30 分钟自动刷新一次；拉取失败时显示最近缓存并标注「更新失败」。
-- **主界面**：内置 WebView 直接打开网页日报，右上角「刷新」。
 - 本地构建需 Android SDK：`gradle -p app :monitor:assembleDebug`。
 
 ## 可选邮件与 Webhook
