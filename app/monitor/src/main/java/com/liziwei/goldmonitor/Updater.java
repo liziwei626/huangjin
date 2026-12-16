@@ -32,7 +32,7 @@ public final class Updater {
     private Updater() {
     }
 
-    public static void check(final Context context, final Listener listener) {
+    public static void checkUpdate(final Context context, final Listener listener) {
         new Thread(() -> {
             try {
                 String json = PricesFetcher.fetch(VERSION_URL);
