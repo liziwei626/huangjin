@@ -233,7 +233,7 @@ public final class Updater {
 
     /** 用户从「安装未知应用」授权页返回后，自动继续安装刚才下载好的 APK。 */
     public static void onResume(Activity activity) {
-        SharedPreferences prefs = activity.getSharedPreferences(PREFS, MODE_PRIVATE);
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!prefs.getBoolean(KEY_PENDING, false)) {
             return;
         }
@@ -259,7 +259,7 @@ public final class Updater {
 
     /** 必须在 UI 线程调用（涉及 Toast / startActivity）。 */
     private static void install(Activity activity, File apk) {
-        SharedPreferences prefs = activity.getSharedPreferences(PREFS, MODE_PRIVATE);
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !activity.getPackageManager().canRequestPackageInstalls()) {
             prefs.edit().putBoolean(KEY_PENDING, true).apply();
