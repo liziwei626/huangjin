@@ -1,19 +1,40 @@
 package com.liziwei.goldmonitor;
 
-import android.app.Activity;
 import android.os.Bundle;
-import android.widget.Toast;
+import android.view.View;
+import android.widget.TextView;
 
-/** 长按应用图标 → 「添加桌面卡片」快捷方式入口。 */
-public class PinWidgetActivity extends Activity {
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.button.MaterialButton;
+
+/** 卡片尺寸选择页：选择 1×1 / 2×2 / 2×4 / 4×4 后请求系统固定卡片，并给出卡片库手动添加指引。 */
+public class PinWidgetActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        boolean ok = WidgetHelper.pin(this);
-        if (!ok) {
-            Toast.makeText(this, R.string.pin_unsupported_toast, Toast.LENGTH_LONG).show();
+        setContentView(R.layout.activity_pin_widget);
+
+        String[] sizes = {"1×1", "2×2", "2×4", "4×4"};
+        Class<?>[] providers = {
+                GoldWidget1x1Provider.class,
+                GoldWidget2x2Provider.class,
+                GoldWidget2x4Provider.class,
+                GoldWidgetProvider.class,
+        };
+        int[] buttonIds = {R.id.pin_1x1, R.id.pin_2x2, R.id.pin_2x4, R.id.pin_4x4};
+        final TextView status = findViewById(R.id.pin_status);
+
+        for (int i = 0; i < buttonIds.length; i++) {
+            final String size = sizes[i];
+            final Class<?> provider = providers[i];
+            MaterialButton button = findViewById(buttonIds[i]);
+            button.setOnClickListener(v -> {
+                boolean ok = WidgetHelper.pin(this, provider);
+                status.setText(getString(ok ? R.string.pin_status_ok : R.string.pin_status_unsupported, size));
+                status.setVisibility(View.VISIBLE);
+            });
         }
-        finish();
     }
 }

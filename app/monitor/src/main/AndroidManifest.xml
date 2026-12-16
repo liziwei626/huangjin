@@ -36,7 +36,7 @@
         <activity
             android:name=".PinWidgetActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:label="@string/pin_title" />
 
         <activity
             android:name=".SettingsActivity"
@@ -44,9 +44,45 @@
             android:label="@string/settings" />
 
         <receiver
+            android:name=".GoldWidget1x1Provider"
+            android:exported="true"
+            android:label="@string/widget_name_1x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_gold_1x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GoldWidget2x2Provider"
+            android:exported="true"
+            android:label="@string/widget_name_2x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_gold_2x2_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GoldWidget2x4Provider"
+            android:exported="true"
+            android:label="@string/widget_name_2x4">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_gold_2x4_info" />
+        </receiver>
+
+        <receiver
             android:name=".GoldWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_name">
+            android:label="@string/widget_name_4x4">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
