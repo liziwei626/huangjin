@@ -1,8 +1,9 @@
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 from html import escape
 import json
 from pathlib import Path
 from shutil import copyfile
+from zoneinfo import ZoneInfo
 
 from fetch import MARKET_CONTRACTS, MARKET_URL, RETAIL_BRANDS, RETAIL_URL, Quote
 
@@ -49,6 +50,37 @@ def chart_payload(today: date, history: list[Quote]) -> dict:
     }
 
 
+def prices_payload(generated_at: str, quotes: list[Quote], history: list[Quote],
+                   partial: bool) -> dict:
+    """App 与小组件使用的数据接口：仅包含结构化报价，无 HTML。"""
+    current = {(q.brand, q.metal): q for q in quotes}
+    brand_history: dict[str, dict] = {}
+    for quote in history:
+        if quote.metal == "黄金" and quote.brand in RETAIL_BRANDS:
+            brand_history.setdefault(quote.brand, {})[quote.day] = quote.price
+
+    gold = []
+    for brand in RETAIL_BRANDS:
+        quote = current.get((brand, "黄金"))
+        if quote is None:
+            gold.append({"brand": brand, "price": None, "date": None, "change": None})
+            continue
+        earlier = [day for day in brand_history.get(brand, {}) if day < quote.day]
+        prior = brand_history[brand][max(earlier)] if earlier else None
+        change = f"{(quote.price / prior - 1):+.2%}" if prior is not None else None
+        gold.append({"brand": brand, "price": float(quote.price),
+                     "date": quote.day.isoformat(), "change": change})
+
+    market = []
+    for brand, (_, metal, _) in MARKET_CONTRACTS.items():
+        quote = current.get((brand, metal))
+        market.append({"name": brand, "metal": metal,
+                       "price": float(quote.price) if quote else None,
+                       "date": quote.day.isoformat() if quote else None})
+
+    return {"generated_at": generated_at, "partial": partial, "gold": gold, "market": market}
+
+
 def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quote],
                partial: bool) -> None:
     current = {(q.brand, q.metal): q for q in quotes}
@@ -82,6 +114,9 @@ def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quo
     for name in CHART_ASSETS:
         copyfile(REPO_ASSETS / name, assets_dir / name)
     payload = json.dumps(chart_payload(today, history), ensure_ascii=False).replace("</", "<\\/")
+    (output / "prices.json").write_text(
+        json.dumps(prices_payload(datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(timespec="seconds"),
+                                  quotes, history, partial), ensure_ascii=False), encoding="utf-8")
 
     status = '<p class="warning">本次更新有缺项，请查看报价表。走势图可能包含此前的历史报价。</p>' if partial else ''
     history_rows = history_table(today, history)

@@ -59,6 +59,16 @@ python src/main.py --dry-run
 
 本地生成网页可运行 `python src/main.py --dry-run --site _site`，然后打开 `_site/index.html`。
 
+## Android App 与桌面小组件
+
+仓库内置一个零依赖的 Android 工程（`app/`），发布流程同时生成 `prices.json` 数据接口，App 与小组件从 `https://liziwei626.github.io/huangjin/prices.json` 拉取数据，无需自建服务器。
+
+- **获取 APK**：在 **Actions → Build Android app** 的最新运行中下载 `gold-silver-monitor-apk` artifact（debug 签名）。安装时允许「未知来源」。
+- **兼容范围**：Android 5.0+ 的全部机型，包括 EMUI 与 HarmonyOS 4 及以下的华为手机。**HarmonyOS NEXT（纯血鸿蒙）不支持 APK**，如需支持须另做鸿蒙原生应用。
+- **小组件**：长按桌面空白处 → 添加小组件 → 「金银价格」。展示五家品牌当日价与上金所参考价；点击组件立即刷新，系统默认每 30 分钟自动刷新一次；拉取失败时显示最近缓存并标注「更新失败」。
+- **主界面**：内置 WebView 直接打开网页日报，右上角「刷新」。
+- 本地构建需 Android SDK：`gradle -p app :monitor:assembleDebug`。
+
 ## 可选邮件与 Webhook
 
 如需同时启用推送，在 **Settings → Secrets and variables → Actions** 添加相应的 Repository Secrets。

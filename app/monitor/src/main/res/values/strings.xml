@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">金银价格日报</string>
+    <string name="widget_name">金银价格</string>
+    <string name="widget_title">金银价格日报</string>
+    <string name="refresh">刷新</string>
+</resources>
