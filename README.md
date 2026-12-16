@@ -55,7 +55,7 @@ python src/main.py --dry-run
 2. 在仓库 **Settings → Pages → Build and deployment** 中，将 **Source** 设为 **GitHub Actions**。
 3. 在 **Actions → Daily gold and silver prices → Run workflow** 选择默认分支并运行。发布成功后，可在本次运行的 `github-pages` 环境或 **Settings → Pages** 打开网址。每天北京时间约 09:30 自动更新。
 
-网页展示当天品牌报价、涨跌幅、上金所交易日和两张历史走势图。采集缺项时，网页标记失败项，采集任务仍返回非零退出码。发布包只包含网页和 PNG。使用网页版无需配置 `.env` 或 Secrets。
+网页展示当天品牌报价、涨跌幅、上金所交易日、近 30 天历史明细表，以及两张 ECharts 交互走势图（数据内嵌页面，图表库本地打包于 `assets/`，无外部请求）。采集缺项时，网页标记失败项，采集任务仍返回非零退出码。使用网页版无需配置 `.env` 或 Secrets。
 
 本地生成网页可运行 `python src/main.py --dry-run --site _site`，然后打开 `_site/index.html`。
 
