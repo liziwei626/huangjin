@@ -56,14 +56,26 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         buildBrandRows();
+        findViewById(R.id.open_settings).setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, SettingsActivity.class)));
         load();
-        Updater.checkUpdate(this, (newVersion, apkUrl) -> runOnUiThread(() ->
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle("发现新版本 v" + newVersion)
-                        .setMessage("覆盖安装不会丢失小组件和数据。")
-                        .setPositiveButton("立即更新", (d, w) -> Updater.download(this, apkUrl))
-                        .setNegativeButton("暂不", null)
-                        .show()));
+        if (getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
+                .getBoolean(SettingsActivity.KEY_AUTO_CHECK, true)) {
+            Updater.checkUpdate(this, true, (newVersion, apkUrl, error) -> {
+                if (newVersion != null) {
+                    showUpdateDialog(newVersion, apkUrl);
+                }
+            });
+        }
+    }
+
+    private void showUpdateDialog(String newVersion, String apkUrl) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("发现新版本 v" + newVersion)
+                .setMessage("覆盖安装不会丢失小组件和数据。")
+                .setPositiveButton("立即更新", (d, w) -> Updater.download(this, apkUrl))
+                .setNegativeButton("暂不", null)
+                .show();
     }
 
     private void buildBrandRows() {

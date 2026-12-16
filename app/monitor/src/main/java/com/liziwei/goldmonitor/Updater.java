@@ -25,26 +25,43 @@ public final class Updater {
             "https://liziwei626.github.io/huangjin/release/version.json";
 
     public interface Listener {
-        /** newVersion 为 null 表示当前已是最新或检查失败（静默）。 */
-        void onNewVersion(String newVersion, String apkUrl);
+        /**
+         * 统一回调（UI 线程）。
+         * newVersion/apkUrl 非空表示发现新版本；error 非空表示检查失败；两者皆空表示已是最新。
+         */
+        void onResult(String newVersion, String apkUrl, Exception error);
     }
 
     private Updater() {
     }
 
-    public static void checkUpdate(final Context context, final Listener listener) {
+    /**
+     * @param silent true 时仅在发现新版本时回调（用于启动自动检查）；false 时总是回调。
+     */
+    public static void checkUpdate(final Context context, final boolean silent,
+                                   final Listener listener) {
         new Thread(() -> {
+            String newVersion = null;
+            String apkUrl = null;
+            Exception error = null;
             try {
                 String json = PricesFetcher.fetch(VERSION_URL);
                 JSONObject o = new JSONObject(json);
                 int remote = o.getInt("versionCode");
                 if (remote > BuildConfig.VERSION_CODE) {
-                    listener.onNewVersion(o.optString("versionName", ""),
-                            o.getString("url"));
+                    newVersion = o.optString("versionName", "");
+                    apkUrl = o.getString("url");
                 }
-            } catch (Exception ignored) {
-                // 检查失败不打扰用户（首次发布前 version.json 尚不存在）
+            } catch (Exception e) {
+                error = e;
             }
+            if (silent && newVersion == null) {
+                return;
+            }
+            final String nv = newVersion;
+            final String url = apkUrl;
+            final Exception err = error;
+            ((Activity) context).runOnUiThread(() -> listener.onResult(nv, url, err));
         }, "gold-update-check").start();
     }
 

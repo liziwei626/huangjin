@@ -4,7 +4,5 @@
     android:minHeight="110dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_gold"
-    android:previewLayout="@layout/widget_gold"
     android:resizeMode="horizontal|vertical"
-    android:description="@string/widget_name"
     android:widgetCategory="home_screen" />
