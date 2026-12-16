@@ -9,6 +9,7 @@ on:
     paths:
       - 'src/**'
       - 'assets/**'
+      - 'app/**'
       - 'requirements.txt'
       - '.github/workflows/daily.yml'
 
@@ -22,7 +23,7 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     outputs:
       pages_ready: ${{ steps.pages_artifact.outcome == 'success' }}
     steps:
@@ -31,6 +32,13 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
       - name: Install dependencies and Chinese fonts
         run: |
           python -m pip install -r requirements.txt
@@ -65,6 +73,18 @@ jobs:
           SMTP_TO: ${{ secrets.SMTP_TO }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python src/main.py --site _site
+
+      - name: Build app bundle and publish update info
+        id: app_build
+        if: ${{ !cancelled() && steps.report.outcome != 'skipped' }}
+        run: |
+          gradle -p app :monitor:assembleDebug --no-daemon
+          mkdir -p _site/release
+          cp app/monitor/build/outputs/apk/debug/*.apk _site/release/monitor.apk
+          vc=$(grep -oE 'versionCode [0-9]+' app/monitor/build.gradle | grep -oE '[0-9]+')
+          vn=$(grep -oE "versionName '[^']+'" app/monitor/build.gradle | cut -d"'" -f2)
+          printf '{"versionCode": %s, "versionName": "%s", "url": "https://liziwei626.github.io/huangjin/release/monitor.apk"}\n' "$vc" "$vn" > _site/release/version.json
+          echo "version=$vn code=$vc"
 
       - name: Upload GitHub Pages artifact
         id: pages_artifact

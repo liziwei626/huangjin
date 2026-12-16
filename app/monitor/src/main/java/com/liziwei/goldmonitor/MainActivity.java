@@ -57,6 +57,13 @@ public class MainActivity extends AppCompatActivity {
         });
         buildBrandRows();
         load();
+        Updater.checkUpdate(this, (newVersion, apkUrl) -> runOnUiThread(() ->
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle("发现新版本 v" + newVersion)
+                        .setMessage("覆盖安装不会丢失小组件和数据。")
+                        .setPositiveButton("立即更新", (d, w) -> Updater.download(this, apkUrl))
+                        .setNegativeButton("暂不", null)
+                        .show()));
     }
 
     private void buildBrandRows() {
