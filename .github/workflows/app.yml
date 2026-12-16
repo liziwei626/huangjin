@@ -27,5 +27,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gold-silver-monitor-apk
-          path: app/monitor/build/outputs/apk/debug/app-debug.apk
+          path: app/monitor/build/outputs/apk/debug/*.apk
           if-no-files-found: error
