@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'assets/**'
       - 'requirements.txt'
       - '.github/workflows/daily.yml'
 
