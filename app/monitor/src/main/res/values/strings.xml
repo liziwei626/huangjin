@@ -13,7 +13,6 @@
     <string name="settings_auto_check">启动时自动检查更新</string>
     <string name="settings_auto_check_hint">发现新版本时弹窗提示</string>
     <string name="settings_widget_section">桌面小组件</string>
-    <string name="settings_widget_help">添加方法：桌面空白处长按 → 窗口小工具 → 「金银价格」。若列表中没有出现：1) 卸载后重新安装本应用；2) 重启桌面（重启模拟器）；3) 检查模拟器桌面是否支持第三方小组件。小组件每 30 分钟自动刷新，点击可立即刷新。</string>
     <string name="settings_about_section">数据说明</string>
     <string name="settings_about">数据来自第三方聚合页与上海黄金交易所公开行情，经 GitHub Pages 自动更新。价格仅供参考，不构成投资建议。</string>
     <string name="checking">正在检查更新…</string>
@@ -24,4 +23,10 @@
     <string name="section_trend">近 30 天走势（点选品牌查看）</string>
     <string name="section_silver">白银大盘 · 上金所 Ag(T+D)（元/克）</string>
     <string name="disclaimer">数据来自第三方聚合页与上海黄金交易所公开行情，仅供参考，不构成投资建议。</string>
+    <string name="notify_channel">每日金价</string>
+    <string name="notify_channel_desc">每个工作日上午推送当日金店与上金所价格</string>
+    <string name="settings_daily_notify">每日金价通知</string>
+    <string name="settings_daily_notify_hint">每天上午推送五家金店与上金所最新价格</string>
+    <string name="settings_notify_rom_hint">收不到通知时：系统设置 → 应用 → 金银价格日报 → 允许通知；一加/红米还需在「电池与省电」中允许后台活动与自启动。</string>
+    <string name="settings_widget_help_oneplus">一加（ColorOS）：桌面空白处长按 → 「插件」/「小工具」→ 左右滑动找到「金银价格」。\n红米（MIUI/澎湃OS）：桌面空白处长按 → 「添加工具」→ 顶部搜索「金银」或点「全部」。\n\n若列表中没有：先卸载再安装一次本应用，然后重启手机（桌面重新扫描）；仍没有则检查是否装的是 v1.4 以上版本。</string>
 </resources>

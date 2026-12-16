@@ -16,6 +16,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     public static final String PREFS = "settings";
     public static final String KEY_AUTO_CHECK = "auto_check";
+    public static final String KEY_DAILY_NOTIFY = "daily_notify";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +31,13 @@ public class SettingsActivity extends AppCompatActivity {
         autoCheck.setChecked(prefs.getBoolean(KEY_AUTO_CHECK, true));
         autoCheck.setOnCheckedChangeListener((button, checked) ->
                 prefs.edit().putBoolean(KEY_AUTO_CHECK, checked).apply());
+
+        SwitchMaterial dailyNotify = findViewById(R.id.daily_notify);
+        dailyNotify.setChecked(prefs.getBoolean(KEY_DAILY_NOTIFY, true));
+        dailyNotify.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean(KEY_DAILY_NOTIFY, checked).apply();
+            NotificationHelper.schedule(this);
+        });
 
         findViewById(R.id.check_update_row).setOnClickListener(v -> {
             Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();

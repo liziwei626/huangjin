@@ -59,6 +59,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.open_settings).setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, SettingsActivity.class)));
         load();
+        NotificationHelper.schedule(this);
+        requestNotificationPermission();
         if (getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
                 .getBoolean(SettingsActivity.KEY_AUTO_CHECK, true)) {
             Updater.checkUpdate(this, true, (newVersion, apkUrl, error) -> {
@@ -66,6 +68,15 @@ public class MainActivity extends AppCompatActivity {
                     showUpdateDialog(newVersion, apkUrl);
                 }
             });
+        }
+    }
+
+    /** Android 13+ 通知需要运行时授权；拒绝时每日通知将静默失败。 */
+    private void requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
         }
     }
 
