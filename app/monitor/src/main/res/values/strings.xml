@@ -19,4 +19,9 @@
     <string name="checking">正在检查更新…</string>
     <string name="already_latest">已是最新版本（v%1$s）</string>
     <string name="version_label">v%1$s</string>
+    <string name="section_market">上金所参考（元/克）</string>
+    <string name="section_brands">品牌黄金零售价</string>
+    <string name="section_trend">近 30 天走势（点选品牌查看）</string>
+    <string name="section_silver">白银大盘 · 上金所 Ag(T+D)（元/克）</string>
+    <string name="disclaimer">数据来自第三方聚合页与上海黄金交易所公开行情，仅供参考，不构成投资建议。</string>
 </resources>
