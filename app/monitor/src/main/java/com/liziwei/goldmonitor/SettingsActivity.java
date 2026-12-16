@@ -39,6 +39,16 @@ public class SettingsActivity extends AppCompatActivity {
             NotificationHelper.schedule(this);
         });
 
+        findViewById(R.id.pin_widget).setOnClickListener(v -> {
+            if (!WidgetHelper.pin(this)) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.pin_unsupported_title)
+                        .setMessage(R.string.pin_unsupported_message)
+                        .setPositiveButton("知道了", null)
+                        .show();
+            }
+        });
+
         findViewById(R.id.check_update_row).setOnClickListener(v -> {
             Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();
             Updater.checkUpdate(this, false, (newVersion, apkUrl, error) -> {

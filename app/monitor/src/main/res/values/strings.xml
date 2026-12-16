@@ -28,5 +28,12 @@
     <string name="settings_daily_notify">每日金价通知</string>
     <string name="settings_daily_notify_hint">每天上午推送五家金店与上金所最新价格</string>
     <string name="settings_notify_rom_hint">收不到通知时：系统设置 → 应用 → 金银价格日报 → 允许通知；一加/红米还需在「电池与省电」中允许后台活动与自启动。</string>
-    <string name="settings_widget_help_oneplus">卡片库路径：\n· 红米（MIUI/澎湃OS）：桌面空白处长按 → 「添加卡片」→ 卡片库顶部搜索「金银」；若首页没有，下拉到「应用卡片」/「全部」分区。\n· 一加（ColorOS）：桌面空白处长按 → 「卡片」→ 找「金银价格」。\n\n若卡片库里没有本应用：1) 先卸载再安装一次本应用并打开一次；2) 重启手机让桌面重新扫描；3) 确认版本 ≥ v1.5（旧版缺少卡片预览图，会被部分卡片库隐藏）。</string>
+    <string name="settings_widget_help_oneplus">卡片库路径：\n· 红米（MIUI/澎湃OS）：桌面空白处长按 → 「添加卡片」→ 卡片库顶部搜索「金银」；若首页没有，下拉到「应用卡片」/「全部」分区。\n· 一加（ColorOS）：桌面空白处长按 → 「卡片」→ 找「金银价格」。\n\n若卡片库里没有本应用：1) 点击上方「添加到桌面卡片」直接固定到桌面；2) 长按应用图标 → 「添加桌面卡片」；3) 仍不行时卸载重装并重启手机，让桌面重新扫描。</string>
+    <string name="settings_pin_widget">添加到桌面卡片</string>
+    <string name="settings_pin_widget_hint">绕开卡片库，直接请求桌面放置「金银价格」卡片</string>
+    <string name="shortcut_pin_short">添加卡片</string>
+    <string name="shortcut_pin_long">添加金银价格桌面卡片</string>
+    <string name="pin_unsupported_title">当前桌面不支持直接添加</string>
+    <string name="pin_unsupported_message">当前桌面不支持从应用内固定卡片，请手动添加：\n\n· 红米/小米：桌面空白处长按（或两指捏合）→ 「添加卡片」→ 搜索「金银」\n· 一加：桌面空白处长按 → 「卡片」→ 找「金银价格」\n\n若卡片库仍无本应用，请卸载重装并重启手机后再试。</string>
+    <string name="pin_unsupported_toast">当前桌面不支持直接添加，请到桌面「卡片」里手动添加</string>
 </resources>
