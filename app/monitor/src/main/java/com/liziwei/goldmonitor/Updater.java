@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -33,6 +34,8 @@ public final class Updater {
             "https://liziwei626.github.io/huangjin/release/version.json";
     private static final String DOWNLOAD_CHANNEL = "app_updates";
     private static final int NOTIFY_DOWNLOAD_ID = 2001;
+    private static final String PREFS = "updater";
+    private static final String KEY_PENDING = "pending_install";
 
     public interface Listener {
         /**
@@ -101,10 +104,7 @@ public final class Updater {
 
         new Thread(() -> {
             try {
-                File dir = activity.getExternalFilesDir("updates");
-                if (dir == null) {
-                    dir = activity.getFilesDir();
-                }
+                File dir = apkDir(activity);
                 File tmp = new File(dir, "monitor.apk.part");
                 File apk = new File(dir, "monitor.apk");
                 HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
@@ -151,13 +151,13 @@ public final class Updater {
                 if (!tmp.renameTo(apk)) {
                     throw new IllegalStateException("rename failed");
                 }
+                doneNotification(activity, apk);
                 activity.runOnUiThread(() -> {
                     status.setText("下载完成");
                     bar.setProgress(100);
                     progressDialog.dismiss();
+                    install(activity, apk);
                 });
-                doneNotification(activity, apk);
-                install(activity, apk);
             } catch (Exception e) {
                 NotificationManagerCompat.from(activity).cancel(NOTIFY_DOWNLOAD_ID);
                 activity.runOnUiThread(() -> {
@@ -220,15 +220,60 @@ public final class Updater {
         NotificationManagerCompat.from(context).notify(NOTIFY_DOWNLOAD_ID, builder.build());
     }
 
-    private static void install(Activity activity, File apk) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !activity.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(activity, "请先允许本应用安装未知应用，然后重新点击更新", Toast.LENGTH_LONG).show();
-            Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + activity.getPackageName()));
-            activity.startActivity(settings);
+    private static File apkDir(Context context) {
+        File dir = context.getExternalFilesDir("updates");
+        if (dir == null) {
+            dir = new File(context.getFilesDir(), "updates");
+        }
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    /** 用户从「安装未知应用」授权页返回后，自动继续安装刚才下载好的 APK。 */
+    public static void onResume(Activity activity) {
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!prefs.getBoolean(KEY_PENDING, false)) {
             return;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
+            return; // 还没授权，等用户再次返回
+        }
+        File apk = new File(apkDir(activity), "monitor.apk");
+        if (!apk.exists()) {
+            prefs.edit().putBoolean(KEY_PENDING, false).apply();
+            return;
+        }
+        android.content.pm.PackageInfo info = activity.getPackageManager()
+                .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        if (info == null || info.versionCode <= BuildConfig.VERSION_CODE) {
+            // 已经是当前版本或更新版本（例如从通知栏安装过了），清理掉旧的待安装包
+            prefs.edit().putBoolean(KEY_PENDING, false).apply();
+            apk.delete();
+            return;
+        }
+        activity.getWindow().getDecorView().post(() -> install(activity, apk));
+    }
+
+    /** 必须在 UI 线程调用（涉及 Toast / startActivity）。 */
+    private static void install(Activity activity, File apk) {
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
+            prefs.edit().putBoolean(KEY_PENDING, true).apply();
+            Toast.makeText(activity, "请先允许本应用安装未知应用，返回后将自动继续安装", Toast.LENGTH_LONG).show();
+            try {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + activity.getPackageName()));
+                activity.startActivity(settings);
+            } catch (Exception ignored) {
+                // 个别 ROM 无此设置页，用户可手动到系统设置授权
+            }
+            return;
+        }
+        prefs.edit().putBoolean(KEY_PENDING, false).apply();
         Uri uri = FileProvider.getUriForFile(activity,
                 activity.getPackageName() + ".fileprovider", apk);
         Intent intent = new Intent(Intent.ACTION_VIEW);

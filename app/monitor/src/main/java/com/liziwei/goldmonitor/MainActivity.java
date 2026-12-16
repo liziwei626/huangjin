@@ -71,6 +71,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.onResume(this);
+    }
+
     /** Android 13+ 通知需要运行时授权；拒绝时每日通知将静默失败。 */
     private void requestNotificationPermission() {
         if (android.os.Build.VERSION.SDK_INT >= 33

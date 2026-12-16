@@ -64,6 +64,12 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.onResume(this);
+    }
+
     private void showUpdateDialog(String newVersion, String apkUrl) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("发现新版本 v" + newVersion)
