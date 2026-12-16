@@ -1,11 +1,14 @@
 from datetime import date, timedelta
 from html import escape
+import json
 from pathlib import Path
 from shutil import copyfile
 
 from fetch import MARKET_CONTRACTS, MARKET_URL, RETAIL_BRANDS, RETAIL_URL, Quote
 
 HISTORY_DAYS = 30
+REPO_ASSETS = Path(__file__).resolve().parents[1] / "assets"
+CHART_ASSETS = ("echarts.min.js", "charts.js")
 
 
 def history_table(today: date, history: list[Quote]) -> str:
@@ -27,8 +30,27 @@ def history_table(today: date, history: list[Quote]) -> str:
             f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
+def chart_payload(today: date, history: list[Quote]) -> dict:
+    first_day = today - timedelta(days=HISTORY_DAYS - 1)
+    benchmarks = {name for name, (_, _, _) in MARKET_CONTRACTS.items()}
+
+    def series_for(names: list[str], metal: str) -> list[dict]:
+        result = []
+        for name in names:
+            points = sorted((q.day, q.price) for q in history
+                            if q.metal == metal and q.brand == name and q.day >= first_day)
+            result.append({"name": name, "dashed": name in benchmarks,
+                           "values": [[day.isoformat(), float(price)] for day, price in points]})
+        return result
+
+    return {
+        "gold": {"series": series_for([*RETAIL_BRANDS, "上金所 Au99.99"], "黄金")},
+        "silver": {"series": series_for(["上金所 Ag(T+D)"], "白银")},
+    }
+
+
 def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quote],
-               charts: list[Path], partial: bool) -> None:
+               partial: bool) -> None:
     current = {(q.brand, q.metal): q for q in quotes}
     brand_history: dict[str, dict] = {}
     for quote in history:
@@ -55,16 +77,11 @@ def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quo
                           f'<strong>{price}</strong><small>{caption}</small></div>')
 
     output.mkdir(parents=True, exist_ok=True)
-    published = {path.name: path for path in charts}
-    figures = []
-    for filename, title in (("chart_gold.png", "黄金走势"), ("chart_silver.png", "白银大盘走势")):
-        chart = published.get(filename)
-        if chart:
-            copyfile(chart, output / filename)
-            image = f'<a href="{filename}"><img src="{filename}" alt="{title}，单位元/克"></a>'
-        else:
-            image = '<p>本次走势图不可用。</p>'
-        figures.append(f'<figure class="panel"><figcaption>{title}</figcaption>{image}</figure>')
+    assets_dir = output / "assets"
+    assets_dir.mkdir(exist_ok=True)
+    for name in CHART_ASSETS:
+        copyfile(REPO_ASSETS / name, assets_dir / name)
+    payload = json.dumps(chart_payload(today, history), ensure_ascii=False).replace("</", "<\\/")
 
     status = '<p class="warning">本次更新有缺项，请查看报价表。走势图可能包含此前的历史报价。</p>' if partial else ''
     history_rows = history_table(today, history)
@@ -82,7 +99,8 @@ def write_site(output: Path, today: date, quotes: list[Quote], history: list[Quo
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>金银价格日报</title>
 <style>
-:root {{ --bg:#f6f3eb; --bg2:#fffdfa; --ink:#25261f; --muted:#5d6255; --rule:#ded9cb; --accent:#755019; }}
+:root {{ --bg:#f6f3eb; --bg2:#fffdfa; --ink:#25261f; --muted:#5d6255; --rule:#ded9cb; --accent:#755019;
+  --c1:#3f6fa5; --c2:#c25b33; --c3:#4d8b58; --c4:#8a5fa8; --c5:#b5446e; }}
 * {{ box-sizing:border-box; }}
 body {{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 system-ui,"Noto Sans SC",sans-serif; }}
 .wrap {{ width:min(960px,calc(100% - 2rem)); margin:auto; }}
@@ -101,6 +119,9 @@ th,td {{ padding:.55rem .4rem; border-bottom:1px solid var(--rule); text-align:l
 th:not(:first-child),td {{ text-align:right; font-variant-numeric:tabular-nums; }}
 img {{ width:100%; height:auto; display:block; }}
 a {{ color:var(--accent); }}
+.chart-figure {{ margin:0; }}
+.chart {{ width:100%; height:420px; }}
+.chart.small {{ height:300px; }}
 .warning {{ border-left:4px solid var(--accent); padding:.7rem 1rem; margin:0; background:var(--bg2); }}
 .history table {{ min-width:620px; }}
 .history thead th {{ position:sticky; top:0; background:var(--bg2); box-shadow:inset 0 -1px 0 var(--rule); }}
@@ -124,12 +145,19 @@ footer {{ padding:1.4rem 0 2rem; }}
 {history_rows}
 <small>单位元/克。“—”表示该日无公开报价，多为周末或补录源缺口，未做插值。</small></section>
 <section><h2>上金所收盘价 <sup><a href="#cite-2">[2]</a></sup></h2><div class="market">{''.join(benchmarks)}</div></section>
-{''.join(figures)}
+<section class="panel chart-figure"><figcaption>黄金走势（近 {HISTORY_DAYS} 天，含上金所 Au99.99 参照）</figcaption>
+<div id="chart-gold" class="chart"></div></section>
+<section class="panel chart-figure"><figcaption>白银大盘走势（近 {HISTORY_DAYS} 天，上金所 Ag(T+D)）</figcaption>
+<div id="chart-silver" class="chart small"></div></section>
 </main>
 <footer class="wrap"><div class="sources"><h2>数据来源</h2><ol>
 <li id="cite-1"><a href="{escape(RETAIL_URL, quote=True)}" target="_blank" rel="noopener">金价查询网（第三方聚合）</a></li>
 <li id="cite-2"><a href="{escape(MARKET_URL, quote=True)}" target="_blank" rel="noopener">上海黄金交易所每日行情</a></li>
 </ol></div><p>价格仅供参考，不构成投资建议。</p></footer>
+<noscript><p class="wrap">需要启用 JavaScript 才能查看交互走势图。</p></noscript>
+<script id="chart-data" type="application/json">{payload}</script>
+<script src="assets/echarts.min.js"></script>
+<script src="assets/charts.js"></script>
 </body>
 </html>
 ''', encoding="utf-8")

@@ -64,7 +64,7 @@ def main() -> int:
     body = "\n".join(lines)
     subject = f"{'[部分或全部失败] ' if failures else ''}{today} 金银价格日报"
     if args.site:
-        write_site(args.site, today, quotes, history, charts, bool(failures))
+        write_site(args.site, today, quotes, history, bool(failures))
     has_channel = any(os.getenv(key, "").strip() for key in ("SMTP_HOST", "WEBHOOK_URL"))
     if args.dry_run or (args.site and not has_channel):
         print(body)
