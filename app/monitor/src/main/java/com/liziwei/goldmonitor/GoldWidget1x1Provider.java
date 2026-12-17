@@ -3,10 +3,9 @@ package com.liziwei.goldmonitor;
 import android.content.Context;
 import android.widget.RemoteViews;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** 1×1 小方卡：显示周大福黄金零售价。 */
+/** 1×1 小方卡：周大福金价 + 涨跌幅。空间有限无刷新按钮，点按卡片打开应用。 */
 public class GoldWidget1x1Provider extends GoldWidgetProvider {
 
     @Override
@@ -15,22 +14,16 @@ public class GoldWidget1x1Provider extends GoldWidgetProvider {
     }
 
     @Override
+    protected boolean hasRefreshButton() {
+        return false;
+    }
+
+    @Override
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
-        String name = "周大福";
-        String price = "—";
-        if (data != null) {
-            JSONArray gold = data.optJSONArray("gold");
-            if (gold != null && gold.length() > 0) {
-                JSONObject item = gold.optJSONObject(0);
-                if (item != null) {
-                    name = item.optString("brand", name);
-                    if (!item.isNull("price")) {
-                        price = priceText(item.optDouble("price"));
-                    }
-                }
-            }
-        }
-        views.setTextViewText(R.id.b1name, name);
-        views.setTextViewText(R.id.b1price, price);
+        String[] row = brandRows(data, false)[0];
+        views.setTextViewText(R.id.b1name, row[0]);
+        views.setTextViewText(R.id.b1price, row[1]);
+        views.setTextViewText(R.id.b1chg, row[2]);
+        views.setTextColor(R.id.b1chg, changeColor(row[2]));
     }
 }

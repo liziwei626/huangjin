@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="@drawable/widget_bg"
-    android:padding="4dp">
+    android:padding="8dp">
 
     <TextView
         android:id="@+id/b1name"
@@ -15,25 +15,35 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="周大福"
-        android:textColor="#5D6255"
-        android:textSize="9sp" />
+        android:textColor="#CFC5B4"
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/b1price"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="—"
-        android:textColor="#755019"
-        android:textSize="17sp"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/b1chg"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:includeFontPadding="false"
+        android:textColor="#A89C89"
+        android:textSize="9sp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:includeFontPadding="false"
-        android:text="元/克"
-        android:textColor="#8A8A8A"
+        android:text="元/克 · 金价"
+        android:textColor="#8A7E6D"
         android:textSize="7sp" />
 </LinearLayout>

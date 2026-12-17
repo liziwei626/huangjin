@@ -20,21 +20,35 @@ import java.util.Locale;
 /**
  * 金银价格桌面小组件基类（默认实现为 4×4 大卡片）。
  * 1×1 / 2×2 / 2×4 通过子类覆盖 layoutId() 与 bind() 复用刷新逻辑。
+ * 深色主题：涨红跌绿、点按卡片打开应用、右上角 ↻ 立即刷新。
  */
 public class GoldWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_REFRESH = "com.liziwei.goldmonitor.REFRESH";
     public static final String DATA_URL = "https://liziwei626.github.io/huangjin/prices.json";
 
+    static final int[] NAME_IDS = {R.id.b1name, R.id.b2name, R.id.b3name, R.id.b4name, R.id.b5name};
+    static final int[] CHG_IDS = {R.id.b1chg, R.id.b2chg, R.id.b3chg, R.id.b4chg, R.id.b5chg};
+    static final int[] PRICE_IDS = {R.id.b1price, R.id.b2price, R.id.b3price, R.id.b4price, R.id.b5price};
+
     protected int layoutId() {
         return R.layout.widget_gold;
+    }
+
+    /** 1×1 空间有限不放刷新按钮，其余尺寸右上角 ↻ 立即刷新。 */
+    protected boolean hasRefreshButton() {
+        return true;
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         String cached = PricesStore.load(context);
         for (int id : ids) {
-            manager.updateAppWidget(id, buildViews(context, cached, null));
+            try {
+                manager.updateAppWidget(id, buildViews(context, cached, null));
+            } catch (Exception ignored) {
+                // 单个实例绑定异常不影响其他实例
+            }
         }
         WidgetRefresher.refreshAsync(context);
     }
@@ -57,32 +71,49 @@ public class GoldWidgetProvider extends AppWidgetProvider {
                 // 缓存损坏时按无数据处理
             }
         }
-        bind(context, views, data, error);
-        Intent refresh = new Intent(context, GoldWidgetProvider.class);
-        refresh.setAction(ACTION_REFRESH);
-        PendingIntent pending = PendingIntent.getBroadcast(context, 0, refresh,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_root, pending);
+        try {
+            bind(context, views, data, error);
+        } catch (Exception ignored) {
+            // 绑定异常时保留布局默认文本，避免桌面显示「载入出现问题」
+        }
+        // 点按卡片打开应用
+        Intent open = new Intent(context, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        views.setOnClickPendingIntent(R.id.widget_root,
+                PendingIntent.getActivity(context, 11, open,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        // ↻ 立即刷新
+        if (hasRefreshButton()) {
+            Intent refresh = new Intent(context, getClass());
+            refresh.setAction(ACTION_REFRESH);
+            views.setOnClickPendingIntent(R.id.refresh,
+                    PendingIntent.getBroadcast(context, 12, refresh,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
         return views;
     }
 
-    /** 4×4 布局绑定：五品牌 + 大盘。 */
+    /** 4×4 布局绑定：五品牌（含涨跌幅）+ 大盘。 */
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
         views.setTextViewText(R.id.updated, timeText(error, data == null && error == null));
-        String[][] rows = brandRows(data, true);
-        int[] nameIds = {R.id.b1name, R.id.b2name, R.id.b3name, R.id.b4name, R.id.b5name};
-        int[] priceIds = {R.id.b1price, R.id.b2price, R.id.b3price, R.id.b4price, R.id.b5price};
-        for (int i = 0; i < rows.length; i++) {
-            views.setTextViewText(nameIds[i], rows[i][0]);
-            views.setTextViewText(priceIds[i], rows[i][1]);
-        }
+        bindBrandRows(views, brandRows(data, true));
         List<String> parts = marketParts(data);
         if (parts.isEmpty()) {
-            views.setTextViewText(R.id.market, "大盘暂无数据");
-            views.setTextColor(R.id.market, Color.parseColor("#8A8A8A"));
+            views.setTextViewText(R.id.market, "上金所大盘暂无数据");
+            views.setTextColor(R.id.market, Color.parseColor("#A89C89"));
         } else {
             views.setTextViewText(R.id.market, join(parts, "  ·  "));
-            views.setTextColor(R.id.market, Color.parseColor("#5D6255"));
+            views.setTextColor(R.id.market, Color.parseColor("#B7AA96"));
+        }
+    }
+
+    /** 统一绑定五行品牌报价。 */
+    protected static void bindBrandRows(RemoteViews views, String[][] rows) {
+        for (int i = 0; i < rows.length; i++) {
+            views.setTextViewText(NAME_IDS[i], rows[i][0]);
+            views.setTextViewText(CHG_IDS[i], rows[i][2]);
+            views.setTextColor(CHG_IDS[i], changeColor(rows[i][2]));
+            views.setTextViewText(PRICE_IDS[i], rows[i][1]);
         }
     }
 
@@ -97,10 +128,11 @@ public class GoldWidgetProvider extends AppWidgetProvider {
         return subtitle;
     }
 
-    /** 五家品牌报价：rows[i][0]=品牌名，rows[i][1]=价格（可选附带报价日期）。 */
+    /** 五家品牌报价：rows[i] = {品牌名, 价格文本, 涨跌幅文本}。 */
     static String[][] brandRows(JSONObject data, boolean withDate) {
         String[][] rows = {
-                {"周大福", "—"}, {"老凤祥", "—"}, {"中国黄金", "—"}, {"周生生", "—"}, {"六福珠宝", "—"},
+                {"周大福", "—", ""}, {"老凤祥", "—", ""}, {"中国黄金", "—", ""},
+                {"周生生", "—", ""}, {"六福珠宝", "—", ""},
         };
         if (data == null) {
             return rows;
@@ -122,11 +154,31 @@ public class GoldWidgetProvider extends AppWidgetProvider {
                     price += " (" + date.substring(5) + ")";
                 }
                 rows[i][1] = price;
+                rows[i][2] = changeText(item.optString("change", ""));
             }
         } catch (Exception ignored) {
             // 结构异常时保留占位
         }
         return rows;
+    }
+
+    /** 涨跌幅文本：原样显示（如 +0.35%），无数据返回空串。 */
+    static String changeText(String change) {
+        return change == null ? "" : change.trim();
+    }
+
+    /** 涨跌幅颜色：涨红、跌绿、无数据灰。 */
+    static int changeColor(String change) {
+        if (change == null || change.isEmpty()) {
+            return Color.parseColor("#A89C89");
+        }
+        if (change.startsWith("+")) {
+            return Color.parseColor("#FF8A73");
+        }
+        if (change.startsWith("-")) {
+            return Color.parseColor("#7DD3A0");
+        }
+        return Color.parseColor("#A89C89");
     }
 
     /** 上金所收盘价：如 ["Au99.99 797.51 (2026-12-14)", "Ag(T+D) 10.18 (2026-12-14)"]。 */
@@ -163,7 +215,7 @@ public class GoldWidgetProvider extends AppWidgetProvider {
         return sb.toString();
     }
 
-    /** 去掉多余的 ".00"，让 1×1 / 2×2 的小卡片更紧凑。 */
+    /** 去掉多余的 ".00"，让小卡片更紧凑。 */
     static String priceText(double value) {
         if (Math.abs(value - Math.rint(value)) < 0.005) {
             return String.format(Locale.CHINA, "%.0f", value);
