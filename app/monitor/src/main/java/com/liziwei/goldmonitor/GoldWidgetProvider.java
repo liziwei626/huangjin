@@ -30,6 +30,8 @@ public class GoldWidgetProvider extends AppWidgetProvider {
     static final int[] NAME_IDS = {R.id.b1name, R.id.b2name, R.id.b3name, R.id.b4name, R.id.b5name};
     static final int[] CHG_IDS = {R.id.b1chg, R.id.b2chg, R.id.b3chg, R.id.b4chg, R.id.b5chg};
     static final int[] PRICE_IDS = {R.id.b1price, R.id.b2price, R.id.b3price, R.id.b4price, R.id.b5price};
+    /** 仅 4×4 布局包含日期行。 */
+    static final int[] DATE_IDS = {R.id.b1date, R.id.b2date, R.id.b3date, R.id.b4date, R.id.b5date};
 
     protected int layoutId() {
         return R.layout.widget_gold;
@@ -93,27 +95,30 @@ public class GoldWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    /** 4×4 布局绑定：五品牌（含涨跌幅）+ 大盘。 */
+    /** 4×4 布局绑定：五品牌（品牌+报价日期 | 价格+涨跌幅）+ 大盘。 */
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
         views.setTextViewText(R.id.updated, timeText(error, data == null && error == null));
-        bindBrandRows(views, brandRows(data, true));
+        bindBrandRows(views, brandRows(data, true), true);
         List<String> parts = marketParts(data);
         if (parts.isEmpty()) {
             views.setTextViewText(R.id.market, "上金所大盘暂无数据");
             views.setTextColor(R.id.market, Color.parseColor("#A89C89"));
         } else {
-            views.setTextViewText(R.id.market, join(parts, "  ·  "));
+            views.setTextViewText(R.id.market, "上金所昨收\n" + join(parts, "\n"));
             views.setTextColor(R.id.market, Color.parseColor("#B7AA96"));
         }
     }
 
-    /** 统一绑定五行品牌报价。 */
-    protected static void bindBrandRows(RemoteViews views, String[][] rows) {
+    /** 统一绑定五行品牌报价；includeDate 时同步填写报价日期行（仅 4×4 布局）。 */
+    protected static void bindBrandRows(RemoteViews views, String[][] rows, boolean includeDate) {
         for (int i = 0; i < rows.length; i++) {
             views.setTextViewText(NAME_IDS[i], rows[i][0]);
+            views.setTextViewText(PRICE_IDS[i], rows[i][1]);
             views.setTextViewText(CHG_IDS[i], rows[i][2]);
             views.setTextColor(CHG_IDS[i], changeColor(rows[i][2]));
-            views.setTextViewText(PRICE_IDS[i], rows[i][1]);
+            if (includeDate) {
+                views.setTextViewText(DATE_IDS[i], rows[i][3]);
+            }
         }
     }
 
@@ -128,11 +133,11 @@ public class GoldWidgetProvider extends AppWidgetProvider {
         return subtitle;
     }
 
-    /** 五家品牌报价：rows[i] = {品牌名, 价格文本, 涨跌幅文本}。 */
+    /** 五家品牌报价：rows[i] = {品牌名, 价格文本, 涨跌幅文本, 报价日期(MM-DD)}。 */
     static String[][] brandRows(JSONObject data, boolean withDate) {
         String[][] rows = {
-                {"周大福", "—", ""}, {"老凤祥", "—", ""}, {"中国黄金", "—", ""},
-                {"周生生", "—", ""}, {"六福珠宝", "—", ""},
+                {"周大福", "—", "", ""}, {"老凤祥", "—", "", ""}, {"中国黄金", "—", "", ""},
+                {"周生生", "—", "", ""}, {"六福珠宝", "—", "", ""},
         };
         if (data == null) {
             return rows;
@@ -146,14 +151,13 @@ public class GoldWidgetProvider extends AppWidgetProvider {
                     rows[i][1] = "获取失败";
                     continue;
                 }
-                String price = withDate
+                rows[i][1] = withDate
                         ? String.format(Locale.CHINA, "%.2f", item.getDouble("price"))
                         : priceText(item.getDouble("price"));
                 String date = item.isNull("date") ? "" : item.optString("date");
-                if (withDate && !date.isEmpty()) {
-                    price += " (" + date.substring(5) + ")";
+                if (withDate && date.length() >= 5) {
+                    rows[i][3] = date.substring(5) + " 报价";
                 }
-                rows[i][1] = price;
                 rows[i][2] = changeText(item.optString("change", ""));
             }
         } catch (Exception ignored) {
@@ -195,8 +199,9 @@ public class GoldWidgetProvider extends AppWidgetProvider {
                     continue;
                 }
                 String name = item.getString("name").replace("上金所 ", "");
+                String date = item.getString("date");
                 parts.add(name + " " + String.format(Locale.CHINA, "%.2f", item.getDouble("price"))
-                        + " (" + item.getString("date") + ")");
+                        + " (" + (date.length() >= 5 ? date.substring(5) : date) + ")");
             }
         } catch (Exception ignored) {
             // 结构异常时忽略

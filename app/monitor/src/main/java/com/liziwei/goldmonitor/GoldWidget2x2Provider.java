@@ -17,6 +17,6 @@ public class GoldWidget2x2Provider extends GoldWidgetProvider {
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
         boolean loading = data == null && error == null;
         views.setTextViewText(R.id.updated, timeText(error, loading));
-        bindBrandRows(views, brandRows(data, false));
+        bindBrandRows(views, brandRows(data, false), false);
     }
 }
