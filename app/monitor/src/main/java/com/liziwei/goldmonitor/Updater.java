@@ -102,14 +102,19 @@ public final class Updater {
         ensureDownloadChannel(activity);
         progressNotification(activity, 0, 0, 0);
 
+        // 附加时间戳参数绕过 CDN 缓存，确保拿到最新安装包
+        final String url = apkUrl + (apkUrl.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis();
+
         new Thread(() -> {
             try {
                 File dir = apkDir(activity);
                 File tmp = new File(dir, "monitor.apk.part");
                 File apk = new File(dir, "monitor.apk");
-                HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(20000);
+                conn.setRequestProperty("Cache-Control", "no-cache");
+                conn.setRequestProperty("Pragma", "no-cache");
                 long total = 0;
                 try (InputStream in = conn.getInputStream();
                      FileOutputStream out = new FileOutputStream(tmp)) {
@@ -150,6 +155,20 @@ public final class Updater {
                 }
                 if (!tmp.renameTo(apk)) {
                     throw new IllegalStateException("rename failed");
+                }
+                // 校验下载到的安装包版本：CDN 可能返回旧缓存包，装上会导致反复提示更新
+                android.content.pm.PackageInfo info = activity.getPackageManager()
+                        .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+                if (info == null || info.versionCode <= BuildConfig.VERSION_CODE) {
+                    apk.delete();
+                    NotificationManagerCompat.from(activity).cancel(NOTIFY_DOWNLOAD_ID);
+                    activity.runOnUiThread(() -> {
+                        progressDialog.dismiss();
+                        Toast.makeText(activity,
+                                "下载到的是旧版本安装包（CDN 缓存），已清理，请稍后重新检查更新",
+                                Toast.LENGTH_LONG).show();
+                    });
+                    return;
                 }
                 doneNotification(activity, apk);
                 activity.runOnUiThread(() -> {
