@@ -46,4 +46,21 @@
     <string name="pin_status_ok">已请求桌面添加「金银价格 %1$s」。若桌面没有弹出确认框，请按下方步骤在卡片库手动添加。</string>
     <string name="pin_status_unsupported">当前桌面不支持应用内直接放置卡片，请按下方步骤在卡片库手动添加「金银价格 %1$s」。</string>
     <string name="pin_manual_guide">手动添加步骤：\n\n· 红米（MIUI/澎湃OS）：桌面空白处长按或两指捏合 → 「添加卡片」→ 卡片库搜索「金银价格」→ 选择想要的尺寸。\n\n· 一加（ColorOS）：桌面空白处长按 → 「卡片」→ 找「金银价格 1×1 / 2×2 / 2×4 / 4×4」。\n\n卡片添加后每 30 分钟自动刷新，点按卡片可立即刷新。</string>
+    <string name="diag_widget_title">卡片自检（读取手机系统实际识别状态）</string>
+    <string name="diag_registered">系统已注册本应用卡片：%1$d 个（应为 4）</string>
+    <string name="diag_pin_ok">桌面支持应用内直加：支持</string>
+    <string name="diag_pin_no">桌面支持应用内直加：不支持（请用下方手动步骤）</string>
+    <string name="diag_zero_hint">系统没有识别到本应用的任何卡片！常见原因：应用装在手机分身/隐私空间；应用被「应用锁/冻结」；ROM 限制。建议：卸载 → 重启手机 → 重新安装到主空间 → 再重启。</string>
+    <string name="notify_test_send">发送测试通知</string>
+    <string name="notify_open_settings">通知设置</string>
+    <string name="notify_battery">允许后台常驻</string>
+    <string name="notify_battery_hint">部分机型清理后台会导致定时推送失效，点击后在弹窗中选择「允许」</string>
+    <string name="notify_status_line">通知权限：%1$s　·　电池优化：%2$s</string>
+    <string name="notify_on">已开启</string>
+    <string name="notify_off">未开启</string>
+    <string name="battery_ok">已忽略</string>
+    <string name="battery_off">受限</string>
+    <string name="notify_test_sent">已发送测试通知，下拉状态栏查看</string>
+    <string name="notify_test_blocked">通知权限未开启，请先点「通知设置」允许</string>
+    <string name="battery_already">电池优化已是忽略状态</string>
 </resources>

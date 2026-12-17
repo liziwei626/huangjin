@@ -2,7 +2,12 @@ package com.liziwei.goldmonitor;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -11,7 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-/** 设置中心：版本信息、手动检查更新、自动更新开关、小组件使用说明。 */
+/** 设置中心：版本信息、手动检查更新、自动更新开关、通知自检、小组件使用说明。 */
 public class SettingsActivity extends AppCompatActivity {
 
     public static final String PREFS = "settings";
@@ -42,6 +47,48 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.pin_widget).setOnClickListener(v ->
                 startActivity(new Intent(this, PinWidgetActivity.class)));
 
+        findViewById(R.id.notify_test).setOnClickListener(v -> {
+            if (!NotificationHelper.canNotify(this)) {
+                Toast.makeText(this, R.string.notify_test_blocked, Toast.LENGTH_LONG).show();
+                return;
+            }
+            NotificationHelper.show(this, "通知测试",
+                    "收到这条说明通知通道正常，每天上午 9:40 左右会推送当日金价。");
+            Toast.makeText(this, R.string.notify_test_sent, Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.notify_open).setOnClickListener(v -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } else {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                }
+            } catch (Exception ignored) {
+                Toast.makeText(this, "打开设置失败，请手动到系统设置开启通知", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        findViewById(R.id.notify_battery).setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT < 23) {
+                return;
+            }
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                Toast.makeText(this, R.string.battery_already, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {
+                Toast.makeText(this, "打开失败，请到系统设置 → 电池 → 允许本应用后台运行", Toast.LENGTH_LONG).show();
+            }
+        });
+
         findViewById(R.id.check_update_row).setOnClickListener(v -> {
             Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();
             Updater.checkUpdate(this, false, (newVersion, apkUrl, error) -> {
@@ -55,12 +102,30 @@ public class SettingsActivity extends AppCompatActivity {
                 }
             });
         });
+
+        renderNotifyStatus();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         Updater.onResume(this);
+        renderNotifyStatus();
+    }
+
+    /** 显示通知权限与电池优化状态，便于排查「收不到通知」。 */
+    private void renderNotifyStatus() {
+        boolean notifyOn = NotificationHelper.canNotify(this);
+        boolean batteryOk = true;
+        if (Build.VERSION.SDK_INT >= 23) {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            batteryOk = pm.isIgnoringBatteryOptimizations(getPackageName());
+        }
+        TextView status = findViewById(R.id.notify_status);
+        status.setText(getString(R.string.notify_status_line,
+                getString(notifyOn ? R.string.notify_on : R.string.notify_off),
+                getString(batteryOk ? R.string.battery_ok : R.string.battery_off)));
+        status.setTextColor(Color.parseColor(notifyOn ? "#1E8E3E" : "#D93025"));
     }
 
     private void showUpdateDialog(String newVersion, String apkUrl) {
