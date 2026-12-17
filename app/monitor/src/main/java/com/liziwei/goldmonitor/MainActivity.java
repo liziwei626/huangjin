@@ -59,6 +59,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.open_settings).setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, SettingsActivity.class)));
         load();
+        // 打开应用时立即刷新桌面卡片（覆盖安装后系统可能延迟触发 onUpdate，导致卡片暂无数据）
+        WidgetRefresher.refreshAsync(this);
         NotificationHelper.schedule(this);
         requestNotificationPermission();
         if (getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)

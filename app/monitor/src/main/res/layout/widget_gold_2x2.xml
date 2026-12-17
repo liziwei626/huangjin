@@ -102,4 +102,22 @@
                 android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:background="#2EE9C982"
+        android:textSize="1sp" />
+
+    <TextView
+        android:id="@+id/market"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="#B7AA96"
+        android:textSize="8sp" />
 </LinearLayout>

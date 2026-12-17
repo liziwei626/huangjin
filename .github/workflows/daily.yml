@@ -85,7 +85,9 @@ jobs:
           cp app/monitor/build/outputs/apk/debug/*.apk _site/release/monitor.apk
           vc=$(grep -oE 'versionCode [0-9]+' app/monitor/build.gradle | grep -oE '[0-9]+')
           vn=$(grep -oE "versionName '[^']+'" app/monitor/build.gradle | cut -d"'" -f2)
-          printf '{"versionCode": %s, "versionName": "%s", "url": "https://liziwei626.github.io/huangjin/release/monitor.apk"}\n' "$vc" "$vn" > _site/release/version.json
+          # 版本号写入文件名：每次发布的下载 URL 都不同，绕过 GitHub Pages CDN 缓存
+          cp app/monitor/build/outputs/apk/debug/*.apk "_site/release/monitor-v$vn.apk"
+          printf '{"versionCode": %s, "versionName": "%s", "url": "https://liziwei626.github.io/huangjin/release/monitor-v%s.apk"}\n' "$vc" "$vn" "$vn" > _site/release/version.json
           echo "version=$vn code=$vc"
 
       - name: Upload GitHub Pages artifact
