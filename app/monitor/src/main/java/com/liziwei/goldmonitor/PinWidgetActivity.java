@@ -47,7 +47,7 @@ public class PinWidgetActivity extends AppCompatActivity {
     private void renderDiag() {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         int registered = 0;
-        for (AppWidgetProviderInfo info : manager.getInstalledProvidersForProfile()) {
+        for (AppWidgetProviderInfo info : manager.getInstalledProviders()) {
             if (getPackageName().equals(info.provider.getPackageName())) {
                 registered++;
             }
