@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_bg"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,13 +20,13 @@
             android:includeFontPadding="false"
             android:text="金银价格"
             android:textColor="#E9C982"
-            android:textSize="12sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/refresh"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
             android:layout_marginStart="6dp"
             android:src="@drawable/widget_refresh" />
     </LinearLayout>
@@ -38,7 +38,7 @@
         android:layout_marginTop="2dp"
         android:includeFontPadding="false"
         android:textColor="#A89C89"
-        android:textSize="9sp" />
+        android:textSize="10sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -51,55 +51,55 @@
             android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/b1name" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
-                android:textColor="#E8DFD2" android:textSize="12sp" />
+                android:textColor="#E8DFD2" android:textSize="15sp" />
             <TextView android:id="@+id/b1chg" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="9sp" />
+                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="11sp" />
             <TextView android:id="@+id/b1price" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/b2name" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
-                android:textColor="#E8DFD2" android:textSize="12sp" />
+                android:textColor="#E8DFD2" android:textSize="15sp" />
             <TextView android:id="@+id/b2chg" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="9sp" />
+                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="11sp" />
             <TextView android:id="@+id/b2price" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/b3name" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
-                android:textColor="#E8DFD2" android:textSize="12sp" />
+                android:textColor="#E8DFD2" android:textSize="15sp" />
             <TextView android:id="@+id/b3chg" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="9sp" />
+                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="11sp" />
             <TextView android:id="@+id/b3price" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/b4name" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
-                android:textColor="#E8DFD2" android:textSize="12sp" />
+                android:textColor="#E8DFD2" android:textSize="15sp" />
             <TextView android:id="@+id/b4chg" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="9sp" />
+                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="11sp" />
             <TextView android:id="@+id/b4price" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:id="@+id/b5name" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"
-                android:textColor="#E8DFD2" android:textSize="12sp" />
+                android:textColor="#E8DFD2" android:textSize="15sp" />
             <TextView android:id="@+id/b5chg" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="9sp" />
+                android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textColor="#A89C89" android:textSize="11sp" />
             <TextView android:id="@+id/b5price" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                android:includeFontPadding="false" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
@@ -118,5 +118,5 @@
         android:includeFontPadding="false"
         android:lineSpacingExtra="3dp"
         android:textColor="#B7AA96"
-        android:textSize="9sp" />
+        android:textSize="10sp" />
 </LinearLayout>

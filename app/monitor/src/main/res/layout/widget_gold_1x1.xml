@@ -16,7 +16,7 @@
         android:maxLines="1"
         android:text="周大福"
         android:textColor="#CFC5B4"
-        android:textSize="10sp" />
+        android:textSize="11sp" />
 
     <TextView
         android:id="@+id/b1price"
@@ -27,7 +27,7 @@
         android:maxLines="1"
         android:text="—"
         android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView
@@ -37,7 +37,7 @@
         android:layout_marginTop="2dp"
         android:includeFontPadding="false"
         android:textColor="#A89C89"
-        android:textSize="9sp" />
+        android:textSize="10sp" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -45,5 +45,5 @@
         android:includeFontPadding="false"
         android:text="元/克 · 金价"
         android:textColor="#8A7E6D"
-        android:textSize="7sp" />
+        android:textSize="8sp" />
 </LinearLayout>

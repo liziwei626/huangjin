@@ -122,6 +122,11 @@ public class MainActivity extends AppCompatActivity {
             }
             this.data = data;
             renderAll();
+            // 当天报价已出且尚未推送时补发每日金价通知（覆盖定时任务被 ROM 拦截或 Actions 延迟的场景）
+            try {
+                PriceNotifyWorker.notifyDailyIfDue(this, data);
+            } catch (Exception ignored) {
+            }
         }));
     }
 
