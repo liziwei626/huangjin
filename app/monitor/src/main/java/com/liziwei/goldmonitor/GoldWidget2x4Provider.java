@@ -19,7 +19,7 @@ public class GoldWidget2x4Provider extends GoldWidgetProvider {
     @Override
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
         boolean loading = data == null && error == null;
-        views.setTextViewText(R.id.updated, timeText(error, loading));
+        views.setTextViewText(R.id.updated, statusText(error, loading, data));
         bindBrandRows(views, brandRows(data, false), false);
         List<String> parts = marketParts(data);
         if (parts.isEmpty()) {

@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
+from decimal import Decimal
+
 from chart import render_chart
 from fetch import MARKET_CONTRACTS, RETAIL_BRANDS, fetch_quotes
 from notify import notify
@@ -23,6 +25,7 @@ def main() -> int:
     load_dotenv(DATA_DIR.parent / ".env")
     today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
     quotes, failures = fetch_quotes(today)
+    quotes = filter_sane(quotes, failures)
     charts = []
     history = []
     try:
@@ -71,6 +74,20 @@ def main() -> int:
         return int(bool(failures))
     sent = notify(subject, body, charts)
     return int(bool(failures) or not sent)
+
+
+def filter_sane(quotes: list, failures: list[str]) -> list:
+    """写入前校验报价在合理区间，防止源站脏数据污染走势图与通知。"""
+    ranges = {"黄金": (Decimal("100"), Decimal("3000")), "白银": (Decimal("0.5"), Decimal("100"))}
+    kept = []
+    for quote in quotes:
+        low, high = ranges.get(quote.metal, (Decimal(0), Decimal("100000")))
+        if not (low <= quote.price <= high):
+            failures.append(
+                f"{quote.brand} {quote.metal} 报价 {quote.price} 元/克超出合理区间，已忽略")
+            continue
+        kept.append(quote)
+    return kept
 
 
 if __name__ == "__main__":

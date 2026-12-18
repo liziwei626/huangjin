@@ -40,7 +40,10 @@ public class PriceNotifyWorker extends Worker {
             return Result.success();
         }
         try {
-            String json = PricesFetcher.fetch(PricesRepository.DATA_URL);
+            String json = PricesRepository.fetchFirstAvailable();
+            if (json == null) {
+                throw new IllegalStateException("所有数据源均不可达");
+            }
             PricesStore.save(context, json); // 同步小组件缓存
             notifyDailyIfDue(context, PricesRepository.parse(json));
         } catch (Exception ignored) {

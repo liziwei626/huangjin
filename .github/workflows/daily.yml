@@ -3,6 +3,8 @@ name: Daily gold and silver prices
 on:
   schedule:
     - cron: '30 1 * * *'
+    # 双保险：GitHub 定时可能延迟或漏跑，错开 2 小时再触发一次（同日数据按日期幂等入库）
+    - cron: '30 3 * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [republish]
@@ -75,6 +77,36 @@ jobs:
           SMTP_TO: ${{ secrets.SMTP_TO }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: python src/main.py --site _site
+
+      - name: Sync prices.json to repo for CDN fallback
+        if: ${{ !cancelled() && steps.report.outcome != 'skipped' && github.ref_name == github.event.repository.default_branch }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ ! -f _site/prices.json ]]; then echo "no prices.json generated"; exit 0; fi
+          python3 - <<'PYEOF'
+          import base64, json, os, urllib.error, urllib.request
+          token, repo = os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"]
+          headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
+          api = f"https://api.github.com/repos/{repo}/contents/prices.json"
+          content = base64.b64encode(open("_site/prices.json", "rb").read()).decode()
+          sha = None
+          try:
+              with urllib.request.urlopen(urllib.request.Request(api, headers=headers)) as r:
+                  sha = json.load(r)["sha"]
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+          body = {"message": "data: 同步 prices.json 供 CDN 镜像读取", "content": content}
+          if sha:
+              body["sha"] = sha
+          req = urllib.request.Request(api, data=json.dumps(body).encode(), method="PUT", headers=headers)
+          with urllib.request.urlopen(req) as r:
+              print("committed:", json.load(r)["commit"]["sha"][:8])
+          PYEOF
+          # 刷新 jsDelivr 对 main 分支的缓存，保证镜像源读到最新数据
+          curl -fsSL --max-time 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/prices.json" > /dev/null \
+            && echo "jsDelivr purged" || echo "jsDelivr purge failed (镜像源仍可用，最长 12h 后自动刷新)"
 
       - name: Build app bundle and publish update info
         id: app_build

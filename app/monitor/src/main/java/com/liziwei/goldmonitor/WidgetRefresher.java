@@ -25,7 +25,10 @@ public final class WidgetRefresher {
                 String json;
                 String error = null;
                 try {
-                    json = PricesFetcher.fetch(GoldWidgetProvider.DATA_URL);
+                    json = PricesRepository.fetchFirstAvailable();
+                    if (json == null) {
+                        throw new IllegalStateException("所有数据源均不可达");
+                    }
                     PricesStore.save(app, json);
                 } catch (Exception e) {
                     error = "更新失败，显示缓存";

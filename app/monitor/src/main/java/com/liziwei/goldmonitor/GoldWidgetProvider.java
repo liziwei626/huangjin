@@ -97,7 +97,7 @@ public class GoldWidgetProvider extends AppWidgetProvider {
 
     /** 4×4 布局绑定：五品牌（品牌+报价日期 | 价格+涨跌幅）+ 大盘。 */
     protected void bind(Context context, RemoteViews views, JSONObject data, String error) {
-        views.setTextViewText(R.id.updated, timeText(error, data == null && error == null));
+        views.setTextViewText(R.id.updated, statusText(error, data == null && error == null, data));
         bindBrandRows(views, brandRows(data, true), true);
         List<String> parts = marketParts(data);
         if (parts.isEmpty()) {
@@ -129,6 +129,43 @@ public class GoldWidgetProvider extends AppWidgetProvider {
         String subtitle = "更新 " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
         if (error != null) {
             subtitle += " · " + error;
+        }
+        return subtitle;
+    }
+
+    /** 数据里最新报价日期（yyyy-MM-dd）；无数据返回 null。 */
+    static String latestDataDate(JSONObject data) {
+        if (data == null) {
+            return null;
+        }
+        try {
+            JSONArray gold = data.getJSONArray("gold");
+            String latest = null;
+            for (int i = 0; i < gold.length(); i++) {
+                String date = gold.getJSONObject(i).isNull("date") ? null : gold.getJSONObject(i).getString("date");
+                if (date != null && (latest == null || date.compareTo(latest) > 0)) {
+                    latest = date;
+                }
+            }
+            return latest;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 卡片状态行：更新时间 + 数据日期提示。源站当天未更新（如采集延迟）时，
+     * 显著标注「数据MM-dd · 今日未更新」，避免把昨天的价格误当作当天价。
+     */
+    static String statusText(String error, boolean loading, JSONObject data) {
+        String subtitle = timeText(error, loading);
+        if (loading) {
+            return subtitle;
+        }
+        String latest = latestDataDate(data);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(new Date());
+        if (latest != null && !today.equals(latest)) {
+            subtitle = "数据" + latest.substring(5) + " · 今日未更新 · " + subtitle;
         }
         return subtitle;
     }

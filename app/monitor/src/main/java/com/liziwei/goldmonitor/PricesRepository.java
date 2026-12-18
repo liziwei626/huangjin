@@ -12,6 +12,15 @@ import java.util.List;
 public final class PricesRepository {
 
     public static final String DATA_URL = "https://liziwei626.github.io/huangjin/prices.json";
+    /**
+     * 数据源列表：主源 GitHub Pages 在部分网络不可达时，自动尝试 jsDelivr CDN 镜像
+     * （prices.json 由每日 workflow 同步提交到仓库 main 分支，发布后主动刷新镜像缓存）。
+     */
+    public static final String[] SOURCE_URLS = {
+            DATA_URL,
+            "https://fastly.jsdelivr.net/gh/liziwei626/huangjin@main/prices.json",
+            "https://cdn.jsdelivr.net/gh/liziwei626/huangjin@main/prices.json",
+    };
 
     /** 一个数据点：epochDay（UTC 天数）+ 价格。 */
     public static final class Point {
@@ -85,13 +94,29 @@ public final class PricesRepository {
         }
         new Thread(() -> {
             try {
-                String json = PricesFetcher.fetch(DATA_URL);
+                String json = fetchFirstAvailable();
+                if (json == null) {
+                    callback.onResult(null, new Exception("所有数据源均不可达"));
+                    return;
+                }
                 PricesStore.save(context, json);
                 callback.onResult(parse(json), null);
             } catch (Exception e) {
                 callback.onResult(null, e);
             }
         }, "gold-repo").start();
+    }
+
+    /** 依次尝试主源与镜像源，返回第一个成功读取的数据；全部失败返回 null。 */
+    public static String fetchFirstAvailable() {
+        for (String url : SOURCE_URLS) {
+            try {
+                return PricesFetcher.fetch(url);
+            } catch (Exception ignored) {
+                // 尝试下一个源
+            }
+        }
+        return null;
     }
 
     public static PricesData parse(String json) throws Exception {

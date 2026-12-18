@@ -122,6 +122,23 @@ public class MainActivity extends AppCompatActivity {
             }
             this.data = data;
             renderAll();
+            // 数据日期提示：源站当天未更新时显著标注，避免误把昨日价格当作当天价
+            try {
+                String latestDate = null;
+                for (PricesRepository.BrandPrice b : data.brands) {
+                    if (b.date != null && (latestDate == null || b.date.compareTo(latestDate) > 0)) {
+                        latestDate = b.date;
+                    }
+                }
+                String today = new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(new Date());
+                if (latestDate != null && !today.equals(latestDate)) {
+                    updated.setText("数据日期 " + latestDate.substring(5) + " · 今日未更新 · 下拉刷新");
+                    updated.setTextColor(Color.parseColor("#B7791F"));
+                } else {
+                    updated.setTextColor(Color.parseColor("#8A8A8A"));
+                }
+            } catch (Exception ignored) {
+            }
             // 当天报价已出且尚未推送时补发每日金价通知（覆盖定时任务被 ROM 拦截或 Actions 延迟的场景）
             try {
                 PriceNotifyWorker.notifyDailyIfDue(this, data);
